@@ -1420,21 +1420,22 @@
         const pay = HP.pcfg();
         HP.lastPay = { total: state.allPriced ? state.total : null };
         const buildUrl = (orderId) => {
-          const msg = [HP.site.brand.waGreeting || "¡Hola! Quiero hacer este pedido:", ""];
-          if (orderId) msg.push("Pedido #" + orderId, "");
-          items.forEach((it) => msg.push("• " + it.qty + "x " + it.name + (it.price !== null ? " (" + HP.fmt(it.price * it.qty) + ")" : "") +
-            (it.snacks.length ? " — snack" + (it.snacks.length > 1 ? "s" : "") + ": " + it.snacks.join(", ") : "")));
-          msg.push((state.ship.kind === "retiro" ? "Entrega: " : "Envío: ") + state.ship.label);
-          msg.push(state.allPriced ? "Total: " + HP.fmt(state.total) : "Precio: a confirmar");
-          msg.push("", "Nombre: " + customer.name, "WhatsApp: " + customer.phone);
-          msg.push("Entrega: " + customer.address);
-          if (customer.notes) msg.push("Observaciones: " + customer.notes);
-          if (pay.alias || pay.cvu || pay.link) {
-            msg.push("", "💳 Pago con Mercado Pago", "Total a transferir: " + (state.allPriced ? HP.fmt(state.total) : "a confirmar"));
-            if (pay.alias) msg.push("Alias: " + pay.alias);
-            if (pay.cvu) msg.push("CVU: " + pay.cvu);
-            if (pay.holder) msg.push("Titular: " + pay.holder);
-            if (pay.link) msg.push("Link: " + pay.link);
+          const d = HP.dlv, c = d.conf || {}, indic = f.indic ? f.indic.value.trim() : "";
+          const msg = [(HP.site.brand.waGreeting || "¡Hola! Quiero hacer este pedido:").replace(/\s*quiero hacer este pedido:?/i, "") + (orderId ? " Pedido #" + orderId : ""), ""];
+          items.forEach((it) => msg.push("• " + it.qty + "x " + it.name + (it.snacks.length ? " + " + it.snacks.join(", ") : "") + (it.price !== null ? " — " + HP.fmt(it.price * it.qty) : "")));
+          msg.push("Envío: " + (state.ship.kind === "retiro" ? "retiro gratis" : state.ship.label));
+          msg.push(state.allPriced ? "*Total: " + HP.fmt(state.total) + "*" : "Total: a confirmar", "");
+          msg.push("👤 " + customer.name);
+          if (d.mode === "retiro") msg.push("🏠 Retiro en Plátanos");
+          else {
+            msg.push("📍 " + (f.address.value.trim() || "Sin dirección escrita") + (indic ? " (" + indic + ")" : ""));
+            if (c.lat !== undefined) msg.push("https://www.google.com/maps?q=" + c.lat.toFixed(6) + "," + c.lng.toFixed(6));
+          }
+          if (customer.notes) msg.push("📝 " + customer.notes);
+          if (closed) msg.push("⏰ Pedido fuera de horario");
+          if (pay.alias || pay.link) {
+            msg.push("", "💳 Pagá por Mercado Pago" + (pay.alias ? " al alias *" + pay.alias + "*" : "") + (pay.link && !pay.alias ? ": " + pay.link : ""));
+            msg.push("📸 Cuando pagues, mandame el comprobante por acá para confirmar el pedido.");
           }
           return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg.join("\n"));
         };
