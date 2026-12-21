@@ -1,0 +1,1862 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <script>
+      /* ================================================================
+         SUPABASE — valores públicos (la misma publishable key de la tienda).
+         ================================================================ */
+      const SUPABASE_URL = "https://huciunhiuabyyhdhxrct.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_R5lYwofT26LGS5i2E7ix4A_AQjFlVEX";
+
+      /* Aviso "Quedan N" cuando lo que alcanza es igual o menor a esto. */
+      const LOW_STOCK = 5;
+
+      /* Recetas de base: qué insumos descuenta cada unidad de un kit. */
+      const XL_RECIPE = (spirit, mixer) => [
+        { insumo: spirit, qty: 1 }, { insumo: mixer, qty: 1 }, { insumo: "vaso", qty: 1 }, { insumo: "sorbete", qty: 1 }
+      ];
+      const PB_RECIPE = (spirit, mixer) => [
+        { insumo: spirit, qty: 2 }, { insumo: mixer, qty: 2 }, { insumo: "jarra", qty: 1 }, { insumo: "sorbete", qty: 2 }
+      ];
+
+      /* ================================================================
+         DATA — los mismos datos de base que la tienda. Lo publicado en
+         Supabase (site_config id=1) se mezcla encima, igual que en la tienda.
+         ================================================================ */
+      const SITE = {
+        theme: {
+          accent: "#f5c518",
+          accent2: "#e3262e",
+          bg: "#0c0b0a",
+          surface: "#1b1917",
+          text: "#f7f3e8",
+          muted: "#b8b1a2",
+          displayFont: "Permanent Marker",
+          bodyFont: "Geist"
+        },
+        brand: {
+          name: "HAY PREVIA!!",
+          title: "HAY PREVIA!! · Kits de tragos en Berazategui",
+          whatsapp: "",
+          instagram: "",
+          waGreeting: "¡Hola HAY PREVIA!! Quiero hacer este pedido:",
+          addLabel: "Agregar al pedido",
+          waLabel: "Pedí por WhatsApp",
+          ageNote: "Venta solo a mayores de 18 años.",
+          footer: "® 2026 HAY PREVIA!! By Maxi Medina · Combos para compartir · Venta solo a mayores de 18 años. Beber con moderación."
+        },
+        sections: [
+          { id: "inicio", type: "hero", enabled: true,
+            eyebrow: "HAY PREVIA!! · Berazategui, zona sur", title: "¿Hay previa hoy?",
+            lede: "Kits listos, hielo incluido, buena previa.",
+            sub: "Elegí tu combo, sumá tu snack y recibí todo listo para disfrutar.",
+            meta: "By Maxi Medina · Solo mayores de 18",
+            ctaText: "Ver kits", ctaLink: "#kits-xl", cta2Text: "Cómo comprar", cta2Link: "#como-comprar",
+            image: "Previa con fernet y dulces-af4c03d869b6.webp" },
+          { id: "beneficios", type: "perks", enabled: true, title: "Beneficios",
+            items: [
+              { icon: "🧊", title: "Hielo incluido", text: "" },
+              { icon: "🍬", title: "Snack a elección", text: "" },
+              { icon: "⚡", title: "Listo para llevar", text: "" },
+              { icon: "♻️", title: "Jarra 1,5L reutilizable", text: "En los kits Party Box" }
+            ] },
+          { id: "kits-xl", type: "kits", enabled: true, nav: "Kits XL", category: "xl",
+            eyebrow: "Kits XL", title: "Tu trago, en el vaso Hay Previa",
+            sub: "Vaso «Hay Previa» + bebida + golosinas + hielo." },
+          { id: "party-box", type: "kits", enabled: true, nav: "Party Box", category: "pb",
+            eyebrow: "Party Box · jarra reutilizable de 1,5L", title: "Todo listo para tu ronda",
+            sub: "Más amigos, más tragos, mejores noches." },
+          { id: "como-comprar", type: "steps", enabled: true, nav: "Cómo comprar",
+            eyebrow: "Cómo comprar", title: "Cuatro pasos y arranca la previa", sub: "",
+            items: [
+              { eyebrow: "El trago", title: "Elegí tu kit", text: "Un Kit XL para vos o una Party Box de 1,5L para la ronda." },
+              { eyebrow: "El snack", title: "Elegí tu snack", text: "Cada kit va con su snack: elegilo en tu pedido." },
+              { eyebrow: "Tus datos", title: "Completá tus datos", text: "Nombre, WhatsApp y dirección de entrega." },
+              { eyebrow: "Listo", title: "Enviá el pedido por WhatsApp", text: "Te llega el mensaje armado con todo tu pedido; solo tocás enviar." }
+            ] },
+          { id: "pedido", type: "order", enabled: true, nav: "Pedido",
+            eyebrow: "Tu pedido", title: "Armalo y mandalo por WhatsApp" }
+        ],
+        categories: [
+          { id: "xl", name: "Kits XL" },
+          { id: "pb", name: "Party Box" }
+        ],
+        kits: [
+          { id: "xl-fernet", category: "xl", name: "Fernet con Coca y dulces", fullName: "Kit XL Fernet con Coca y dulces",
+            desc: "Fernet Branca 50 ml + Coca-Cola lata + gomitas + hielo", price: null, active: true, recipe: XL_RECIPE("fernet", "coca"),
+            images: ["Previa con fernet y dulces-af4c03d869b6.webp"] },
+          { id: "xl-whisky-cola", category: "xl", name: "Whisky, cola y gomitas", fullName: "Kit XL Whisky, cola y gomitas",
+            desc: "Whisky + cola + gomitas + hielo", price: null, active: true, recipe: XL_RECIPE("whisky", "coca"),
+            images: ["whisky, cola y gomitas-d90ba15331bc.webp"] },
+          { id: "xl-coca-whisky", category: "xl", name: "Coca Whisky", fullName: "Kit XL Coca Whisky",
+            desc: "Whisky + Coca-Cola + golosinas + hielo", price: null, active: true, recipe: XL_RECIPE("whisky", "coca"),
+            images: ["Coca wisky-4c0fce87dec4.webp"] },
+          { id: "xl-gin", category: "xl", name: "Gin, Naranja y Gominolas", fullName: "Kit XL Gin, Naranja y Gominolas",
+            desc: "Gin + naranja + gominolas + hielo", price: null, active: true, recipe: XL_RECIPE("gin", "tonica"),
+            images: ["Gin, Tónica y Gominolas -1de1da955dfb.webp"] },
+          { id: "xl-vodka-speed", category: "xl", name: "Vodka + Speed", fullName: "Kit XL Vodka + Speed",
+            desc: "Vodka + Speed + golosinas + hielo", price: null, active: true, recipe: XL_RECIPE("vodka", "speed"),
+            images: ["Vodka + Speed-330b67ef1f79.webp"] },
+          { id: "xl-bomba", category: "xl", name: "Bomba Mix", fullName: "Kit XL Bomba Mix",
+            desc: "Bebida + mixer + golosinas + hielo", price: null, active: true, recipe: XL_RECIPE("vodka", "jugo-multi"),
+            images: ["Bomba Mix-90ad2b4e3962.webp"] },
+          { id: "pb-fernacho", category: "pb", name: "Fernacho", fullName: "Party Box Fernacho 1,5L",
+            desc: "Jarra 1,5L · 2x Fernet Branca 50 ml + 2x Coca-Cola lata + hielo", price: null, active: true, recipe: PB_RECIPE("fernet", "coca"),
+            images: ["Fernacho 1,5-4f90be976989.webp"] },
+          { id: "pb-gintonicho", category: "pb", name: "Gin Naranjacho", fullName: "Party Box Gin Naranjacho 1,5L",
+            desc: "Jarra 1,5L · Gin + jugo de naranja + hielo", price: null, active: true, recipe: PB_RECIPE("gin", "tonica"),
+            images: ["Gintonicho 1,5-48c526efa3cf.webp"] },
+          { id: "pb-naranjacho", category: "pb", name: "Naranjacho", fullName: "Party Box Naranjacho 1,5L",
+            desc: "Jarra 1,5L · Bebida + mixer + hielo", price: null, active: true, recipe: PB_RECIPE("vodka", "jugo-naranja"),
+            images: ["Naranjacho 1,5-ef1489bc4af8.webp", "Naranjacho 1.5L-7bc6a254881c.webp"] },
+          { id: "pb-vodkacho", category: "pb", name: "Vodkacho", fullName: "Party Box Vodkacho 1,5L",
+            desc: "Jarra 1,5L · Vodka + mixer + hielo", price: null, active: true, recipe: PB_RECIPE("vodka", "speed"),
+            images: ["Vodkacho 1,5png-bccd2aae7535.webp"] },
+          { id: "pb-wiskacho", category: "pb", name: "Wiskacho", fullName: "Party Box Wiskacho 1,5L",
+            desc: "Jarra 1,5L · Whisky + mixer + hielo", price: null, active: true, recipe: PB_RECIPE("whisky", "coca"),
+            images: ["Wiskacho 1,5png-44b7c877b1c2.webp"] },
+          { id: "pb-bomba", category: "pb", name: "Bomba Mix 1,5L", fullName: "Party Box Bomba Mix 1,5L",
+            desc: "Jarra 1,5L · Bebida + mixer + hielo", price: null, active: true, recipe: PB_RECIPE("vodka", "jugo-multi"),
+            images: ["Bomba Mix 1,5-0dc6df2f640a.webp"] }
+        ],
+        snacks: [
+          { name: "Gomitas", active: true, insumo: "gomitas" },
+          { name: "Flynn Paff", active: true, insumo: "flynn" },
+          { name: "Palito salado", active: true, insumo: "palito" },
+          { name: "Papas clásicas", active: true, insumo: "papas-clasicas" },
+          { name: "Papas cheddar", active: true, insumo: "papas-cheddar" },
+          { name: "Saladix", active: true, insumo: "saladix" }
+        ],
+        insumos: [
+          { id: "fernet", name: "Fernet" },
+          { id: "whisky", name: "Whisky" },
+          { id: "gin", name: "Gin" },
+          { id: "vodka", name: "Vodka" },
+          { id: "ron", name: "Ron" },
+          { id: "coca", name: "Coca-Cola" },
+          { id: "speed", name: "Speed" },
+          { id: "tonica", name: "Tónica" },
+          { id: "jugo-naranja", name: "Jugo de naranja" },
+          { id: "jugo-multi", name: "Jugo multifruta" },
+          { id: "vaso", name: "Vaso Hay Previa" },
+          { id: "jarra", name: "Jarra 1,5L" },
+          { id: "sorbete", name: "Sorbete" },
+          { id: "gomitas", name: "Gomitas" },
+          { id: "flynn", name: "Flynn Paff" },
+          { id: "palito", name: "Palito salado" },
+          { id: "papas-clasicas", name: "Papas clásicas" },
+          { id: "papas-cheddar", name: "Papas cheddar" },
+          { id: "saladix", name: "Saladix" }
+        ]
+      };
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HAY PREVIA!! · Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Permanent+Marker&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <style>
+      /* Paleta de la marca: negro, amarillo y rojo, siempre en modo oscuro. */
+      :root,
+      :root[data-theme] {
+        color-scheme: dark;
+        --x-yellow: #f5c518;
+        --x-red: #e3262e;
+        --x-bg: #0c0b0a;
+        --x-surface: #1b1917;
+        --x-text: #f7f3e8;
+        --x-muted: #b8b1a2;
+        --x-red-text: color-mix(in srgb, var(--x-red) 62%, #ffffff);
+        --x-marker: "Permanent Marker", "Geist", cursive;
+        --text-primary: var(--x-text);
+        --text-secondary: var(--x-muted);
+        --fill-primary: var(--x-yellow);
+        --text-primary-on: #111111;
+        --text-secondary-on: #2a2408;
+        --fill-primary-on: var(--x-bg);
+        --fill-tertiary: var(--x-surface);
+        --fill-segment: var(--x-yellow);
+        --fill-system-red: var(--x-red);
+        --stroke-primary: color-mix(in srgb, var(--x-text) 18%, transparent);
+        --stroke-secondary: color-mix(in srgb, var(--x-text) 8%, transparent);
+        --stroke-primary-on: #1111111a;
+        --hover-wash: color-mix(in srgb, var(--x-text) 6%, transparent);
+        --hover-wash-primary-on: #1111111a;
+        --mat-agent: color-mix(in srgb, var(--x-bg) 72%, transparent);
+        --mat-regular: color-mix(in srgb, var(--x-bg) 60%, transparent);
+        --hark-shadow: 0 8px 40px #00000080;
+      }
+      body { background: var(--fill-primary-on); color: var(--text-primary); }
+      .x-red { color: var(--x-red-text); }
+
+      /* Botón principal de la marca. */
+      .x-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: var(--r-pill);
+        background: var(--x-yellow);
+        color: var(--x-on-yellow, #111111);
+        font: var(--type-body-strong);
+        text-decoration: none;
+        text-align: center;
+        cursor: pointer;
+        transition: transform var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
+      }
+      .x-cta:hover { box-shadow: inset 0 0 0 100px #1111111a; }
+      .x-cta:active { transform: scale(0.97); }
+      .x-cta:disabled { background: transparent; color: var(--text-secondary); border: 1px dashed var(--stroke-primary); cursor: not-allowed; transform: none; box-shadow: none; }
+
+      /* Campos. */
+      .x-field { display: grid; gap: 6px; }
+      .x-field label { font: var(--type-label); }
+      .x-field input,
+      .x-field textarea,
+      .x-field select {
+        width: 100%;
+        min-height: var(--tap);
+        padding: 10px 14px;
+        border: 1px solid var(--stroke-primary);
+        border-radius: var(--r-s);
+        background: var(--fill-primary-on);
+        color: var(--text-primary);
+        font: var(--weight-regular) 16px/1.3 var(--sans);
+      }
+      .x-field textarea { min-height: 88px; resize: vertical; }
+      .x-field input:focus-visible,
+      .x-field textarea:focus-visible,
+      .x-field select:focus-visible { outline: 2px solid var(--x-yellow); outline-offset: 1px; }
+      .x-field input[type="color"] { width: 64px; padding: 4px; }
+      .x-field input[type="file"] { padding: 8px; }
+
+      /* Mini mapa (Leaflet). */
+      .x-dlv__map { position: relative; isolation: isolate; z-index: 0; height: 260px; border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); }
+      .x-dlv__map--sm { height: 220px; }
+      .x-leaf { position: absolute; inset: 0; }
+      .x-leaf.leaflet-container { font: var(--type-caption); background: #1b1917; }
+      .x-leaf img { max-width: none !important; max-height: none !important; border-radius: 0 !important; }
+      .x-leaf .leaflet-control-attribution, .x-leaf .leaflet-control-attribution * { font-size: 12px; line-height: 1.4; }
+      .x-leaf .leaflet-control-attribution { background: rgba(255, 255, 255, 0.85); color: #222222; }
+      .x-leaf .leaflet-control-attribution a { color: #222222; }
+      .x-pin { position: absolute; left: 50%; top: 50%; z-index: 1000; width: 34px; height: 44px; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+      .x-layer { position: absolute; top: 8px; right: 8px; z-index: 1000; display: flex; border-radius: var(--r-pill); overflow: hidden; background: rgba(12, 11, 10, 0.85); border: 1px solid var(--stroke-primary); }
+      .x-layer button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: #f7f3e8; font: var(--type-caption); cursor: pointer; }
+      .x-layer button[aria-pressed="true"] { background: var(--x-yellow); color: #111111; }
+      .x-dlv__hint { font: var(--type-caption); color: var(--text-secondary); margin: -4px 0 0; text-align: center; }
+      .x-dlv__nomap { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; font: var(--type-small); color: var(--text-secondary); text-align: center; }
+      .x-maplink { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 16px; border: 1px solid var(--x-yellow); border-radius: var(--r-pill); color: var(--x-yellow); font: var(--type-label); text-decoration: none; }
+      .x-maplink:hover { background: var(--hover-wash); }
+
+      /* ================= ADMIN: pantalla completa, mobile-first ================= */
+      .page.x-page { max-width: none; padding: 0; display: block; }
+      .x-admin { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 760px; margin: 0 auto; background: var(--fill-primary-on); color: var(--text-primary); }
+      .x-adm-top { position: sticky; top: 0; z-index: 20; background: var(--fill-primary-on); }
+      .x-adm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; border-bottom: 1px solid var(--stroke-secondary); }
+      .x-adm-head h1 { flex: 1 1 auto; min-width: 0; font-family: var(--x-marker); font-weight: 400; font-size: clamp(22px, 6vw, 30px); line-height: 1.1; color: var(--x-yellow); text-shadow: 2px 2px 0 var(--x-red); }
+      .x-adm-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid var(--stroke-secondary); }
+      .x-adm-tabs button {
+        flex: none;
+        min-height: var(--tap);
+        padding: 0 14px;
+        border: 1px solid var(--stroke-primary);
+        border-radius: var(--r-pill);
+        background: none;
+        color: var(--text-primary);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .x-adm-tabs button[aria-selected="true"] { background: var(--x-yellow); border-color: var(--x-yellow); color: var(--x-on-yellow, #111111); }
+      .x-adm-body { flex: 1; display: grid; align-content: start; gap: 16px; padding: 16px; }
+      .x-adm-foot { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); border-top: 1px solid var(--stroke-secondary); background: var(--fill-primary-on); }
+      .x-adm-card { display: grid; gap: 12px; padding: 16px; border-radius: var(--r-m); background: var(--fill-tertiary); border: 1px solid var(--stroke-secondary); }
+      .x-adm-card h3 { font: var(--type-body-strong); }
+      .x-adm-card.is-off { opacity: 0.6; }
+      .x-adm-card details { display: grid; gap: 12px; }
+      .x-adm-card summary { display: flex; align-items: center; min-height: var(--tap); font: var(--type-label); cursor: pointer; }
+      .x-adm-card details[open] > summary { margin-bottom: 12px; }
+      .x-adm-card details > .x-field + .x-field,
+      .x-adm-card details > * + * { margin-top: 10px; }
+      .x-adm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .x-adm-row > .x-field { flex: 1 1 140px; }
+      .x-adm-row__grow { flex: 1 1 auto; min-width: 0; font: var(--type-body-strong); }
+      .x-adm-row__grow small { display: block; font: var(--type-small); color: var(--text-secondary); }
+      .x-adm-note { font: var(--type-small); color: var(--text-secondary); }
+      .x-adm-note.is-ok { color: var(--fill-system-green); }
+      .x-adm-note.is-bad { color: var(--x-red-text); }
+      [hidden] { display: none !important; }
+      #a-mfa-setup { display: grid; gap: 12px; }
+      .x-mfa-qr { display: block; flex-shrink: 0; box-sizing: border-box; width: 200px; height: 200px; min-height: 200px; margin: 0 auto; padding: 12px; border-radius: var(--r-s); background: #ffffff no-repeat center; background-size: contain; background-origin: content-box; background-clip: border-box; border: 1px solid var(--stroke-secondary); }
+      .x-mfa-secret { font: var(--type-small); font-family: "Geist Mono", monospace; word-break: break-all; user-select: all; color: var(--text-primary); }
+      .x-mfa-code { letter-spacing: 0.3em; font-family: "Geist Mono", monospace; }
+      .x-mfa-cancel { justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text-secondary); font: var(--type-label); text-decoration: underline; cursor: pointer; }
+      .x-ibtn {
+        min-width: var(--tap);
+        min-height: var(--tap);
+        padding: 0 12px;
+        border: 1px solid var(--stroke-primary);
+        border-radius: var(--r-s);
+        background: none;
+        color: var(--text-primary);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .x-ibtn:hover { background: var(--hover-wash); }
+      .x-ibtn:disabled { opacity: 0.4; cursor: default; }
+      .x-ibtn--danger { color: var(--x-red-text); }
+      .x-ibtn.is-armed { background: var(--x-red-text); border-color: var(--x-red-text); color: var(--fill-primary-on); }
+      a.x-ibtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+      .x-open { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--stroke-secondary); }
+      .x-open .x-adm-row .x-ibtn { flex: 1 1 auto; }
+      .x-open input { width: 100%; box-sizing: border-box; min-height: var(--tap); padding: 10px 14px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-small); font-family: "Geist Mono", monospace; }
+      .x-check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); font: var(--type-label); cursor: pointer; }
+      .x-check input { width: 20px; height: 20px; accent-color: var(--x-yellow); }
+      .x-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+      .x-thumb { display: grid; gap: 4px; width: 104px; }
+      .x-thumb img { width: 104px; height: 104px; object-fit: cover; border-radius: var(--r-s); background: var(--fill-primary-on); }
+      .x-thumb div { display: flex; gap: 2px; }
+      .x-thumb .x-ibtn { min-width: 0; flex: 1; padding: 0; }
+      .x-adm-steps { display: grid; gap: 6px; padding-left: 20px; font: var(--type-small); }
+      .x-adm-steps code { font: 12px "Geist Mono", ui-monospace, monospace; }
+
+      /* Pedidos: aviso por WhatsApp, archivo y pedido nuevo. */
+      .x-wa-notify { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--fill-system-green) 70%, #000000); color: #ffffff; font: var(--type-body-strong); text-align: center; text-decoration: none; }
+      .x-wa-notify:hover { box-shadow: inset 0 0 0 100px #ffffff1a; }
+      .x-adm-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--stroke-primary); font: var(--type-caption); color: var(--text-secondary); vertical-align: middle; }
+      /* Alerta de pedido nuevo: pantalla completa hasta tocar VISTO. */
+      .x-alarm { position: fixed; inset: 0; z-index: 2147483647; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px); overflow-y: auto; overscroll-behavior: contain; background: #e00000; color: #ffffff; text-align: center; font-family: var(--sans); animation: x-alarm-flash 0.9s steps(1, end) infinite; }
+      @keyframes x-alarm-flash { 0%, 100% { background: #e00000; color: #ffffff; } 50% { background: var(--x-yellow); color: #111111; } }
+      .x-alarm__title { margin: auto 0 0; font: var(--weight-bold) clamp(40px, 11vw, 120px)/1 var(--sans); letter-spacing: -0.02em; animation: x-alarm-pulse 0.9s ease-in-out infinite; }
+      @keyframes x-alarm-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      .x-alarm__count { font: var(--weight-bold) clamp(20px, 5vw, 36px)/1.2 var(--sans); }
+      .x-alarm__list { display: grid; gap: 12px; width: min(100%, 720px); }
+      .x-alarm__order { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-l); background: #111111; color: #ffffff; text-align: left; }
+      .x-alarm__fig { font: var(--weight-bold) clamp(28px, 7vw, 56px)/1.1 var(--sans); }
+      .x-alarm__name { font: var(--weight-medium) clamp(20px, 5vw, 32px)/1.2 var(--sans); }
+      .x-alarm__items { margin: 0; padding-left: 22px; font: var(--weight-regular) clamp(16px, 4vw, 22px)/1.35 var(--sans); }
+      .x-alarm__hint { padding: 12px 22px; border-radius: var(--r-pill); background: #ffffff; color: #111111; font: var(--weight-bold) clamp(18px, 4.5vw, 26px)/1.2 var(--sans); }
+      .x-alarm__ok { margin: 0 0 auto; min-height: 96px; width: min(100%, 720px); padding: 0 28px; border: 6px solid #ffffff; border-radius: var(--r-xl); background: #111111; color: #ffffff; font: var(--weight-bold) clamp(32px, 9vw, 64px)/1 var(--sans); cursor: pointer; box-shadow: 0 10px 40px #00000066; }
+      .x-alarm__ok:focus-visible { outline: 4px solid #111111; outline-offset: 4px; }
+      .x-sound-row { flex-wrap: wrap; }
+      .x-sound-on { color: var(--text-primary); }
+    </style>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0c0b0a" />
+  </head>
+  <body>
+    <div class="page x-page" id="top">
+      <main class="main">
+        <!-- ADMIN — abre directo en el login. -->
+        <div class="x-admin" id="x-admin" aria-label="Panel de administración">
+          <div class="x-adm-top">
+            <div class="x-adm-head">
+              <h1>🍹 HAY PREVIA!! · Admin</h1>
+              <a class="x-ibtn" href="https://hay-previa.vercel.app/" target="_blank" rel="noopener">Ver tienda</a>
+            </div>
+            <div class="x-adm-tabs" id="a-tabs" role="tablist" hidden></div>
+          </div>
+          <div class="x-adm-body" id="a-login">
+            <div class="x-adm-card">
+              <h3>Entrá al panel</h3>
+              <div class="x-field">
+                <label for="a-email">Email</label>
+                <input id="a-email" type="email" autocomplete="username" inputmode="email" />
+              </div>
+              <div class="x-field">
+                <label for="a-pass">Contraseña</label>
+                <input id="a-pass" type="password" autocomplete="current-password" />
+              </div>
+              <p class="x-adm-note is-bad" id="a-login-err" role="alert"></p>
+              <button type="button" class="x-cta" id="a-enter">Entrar</button>
+              <div class="x-open">
+                <p class="x-adm-note">En el celu, entrá desde Chrome: así podés copiar el código del autenticador sin que se cierre.</p>
+                <div class="x-adm-row">
+                  <a class="x-ibtn" href="https://hark.com/site/ea60ecc4-4ccf-4e44-b474-333119b0ca48?hark_region=us" target="_blank" rel="noopener">Abrir en el navegador</a>
+                  <button type="button" class="x-ibtn" data-copylink>Copiar link</button>
+                </div>
+                <input type="text" readonly hidden data-linkbox aria-label="Link del panel" value="https://hark.com/site/ea60ecc4-4ccf-4e44-b474-333119b0ca48?hark_region=us" />
+              </div>
+            </div>
+          </div>
+          <div class="x-adm-body" id="a-mfa" hidden>
+            <div class="x-adm-card">
+              <h3 id="a-mfa-title">Código del autenticador</h3>
+              <div id="a-mfa-setup" hidden>
+                <p class="x-adm-note">Escaneá este código QR con tu app de autenticación (Google Authenticator, Authy, 1Password…). Si no podés escanearlo, cargá la clave a mano.</p>
+                <div class="x-mfa-qr" id="a-mfa-qr" role="img" aria-label="Código QR para configurar el autenticador"></div>
+                <p class="x-adm-note">Clave para cargar a mano:</p>
+                <p class="x-mfa-secret" id="a-mfa-secret"></p>
+              </div>
+              <p class="x-adm-note" id="a-mfa-hint">Abrí tu app de autenticación y escribí el código de 6 dígitos.</p>
+              <div class="x-field">
+                <label for="a-code">Código de 6 dígitos</label>
+                <input id="a-code" class="x-mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" pattern="[0-9]*" />
+              </div>
+              <p class="x-adm-note is-bad" id="a-mfa-err" role="alert"></p>
+              <button type="button" class="x-cta" id="a-verify">Verificar</button>
+              <button type="button" class="x-mfa-cancel" id="a-mfa-cancel">Cancelar</button>
+              <div class="x-open">
+                <p class="x-adm-note">En el celu, entrá desde Chrome: así podés copiar el código del autenticador sin que se cierre.</p>
+                <div class="x-adm-row">
+                  <a class="x-ibtn" href="https://hark.com/site/ea60ecc4-4ccf-4e44-b474-333119b0ca48?hark_region=us" target="_blank" rel="noopener">Abrir en el navegador</a>
+                  <button type="button" class="x-ibtn" data-copylink>Copiar link</button>
+                </div>
+                <input type="text" readonly hidden data-linkbox aria-label="Link del panel" value="https://hark.com/site/ea60ecc4-4ccf-4e44-b474-333119b0ca48?hark_region=us" />
+              </div>
+            </div>
+          </div>
+          <div class="x-adm-body" id="a-body" role="tabpanel" hidden></div>
+          <div class="x-adm-foot" id="a-foot" hidden>
+            <button type="button" class="x-cta" id="a-save">Guardar</button>
+            <button type="button" class="x-ibtn" id="a-export">Exportar JSON</button>
+            <label class="x-ibtn x-check" for="a-import">Importar<input type="file" id="a-import" accept="application/json,.json" hidden /></label>
+            <button type="button" class="x-ibtn x-ibtn--danger" id="a-reset">Restaurar</button>
+            <button type="button" class="x-ibtn" id="a-logout">Cerrar sesión</button>
+            <p class="x-adm-note" id="a-status" role="status"></p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      /* ================================================================
+         STATE — copia de trabajo de SITE; al entrar se le aplica lo
+         publicado en Supabase (site_config + insumos).
+         ================================================================ */
+      const HP = {};
+      HP.sb = null;
+      try {
+        const mem = {};
+        HP.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: true,
+            storage: {
+              getItem: (k) => (k in mem ? mem[k] : null),
+              setItem: (k, v) => { mem[k] = v; },
+              removeItem: (k) => { delete mem[k]; }
+            }
+          }
+        });
+      } catch (e) { HP.sb = null; /* sin Supabase */ }
+      HP.photoUrl = (path) => SUPABASE_URL + "/storage/v1/object/public/fotos/" + path.split("/").map(encodeURIComponent).join("/");
+      HP.clone = (o) => JSON.parse(JSON.stringify(o));
+      HP.isObj = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+      // Mezcla profunda: los objetos se combinan, las listas y valores se reemplazan.
+      HP.deepMerge = function (base, over) {
+        const out = HP.isObj(base) ? Object.assign({}, base) : {};
+        Object.keys(over || {}).forEach((k) => {
+          out[k] = HP.isObj(out[k]) && HP.isObj(over[k]) ? HP.deepMerge(out[k], over[k]) : over[k];
+        });
+        return out;
+      };
+      HP.DEFAULT = HP.clone(SITE);
+      /* ---------- Envío por distancia: configuración ---------- */
+      HP.ORIGIN = { lat: -34.780854, lng: -58.189821 }; // Calle 150 3543, Plátanos, Berazategui
+      HP.normDelivery = function (dv, oldFee) {
+        dv = HP.isObj(dv) ? dv : {};
+        const num = (v, def) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? def : Math.max(0, Number(v)));
+        const o = HP.isObj(dv.origin) ? dv.origin : {};
+        const lat = Number(o.lat), lng = Number(o.lng);
+        const ok = o.lat !== null && o.lat !== "" && o.lng !== null && o.lng !== "" && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
+        return {
+          origin: ok ? { lat, lng } : { lat: HP.ORIGIN.lat, lng: HP.ORIGIN.lng },
+          free_radius_km: num(dv.free_radius_km, 1),
+          fee: num(dv.fee, Number(oldFee) > 0 ? Number(oldFee) : 2000),
+          free_min: num(dv.free_min, 10000),
+          max_km: num(dv.max_km, 4)
+        };
+      };
+      // Valores efectivos (el admin puede dejar un campo vacío mientras edita).
+      HP.dcfg = () => HP.normDelivery(HP.site && HP.site.delivery, HP.site && HP.site.delivery_fee);
+      /* ---------- Horario de atención ---------- */
+      HP.normHours = function (h) {
+        h = HP.isObj(h) ? h : {};
+        const t = (s, def) => {
+          const m = String(s || "").match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+          return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : def;
+        };
+        return { open: t(h.open, "20:00"), close: t(h.close, "02:00"), block: h.block === true };
+      };
+      HP.hcfg = () => HP.normHours(HP.site && HP.site.hours);
+      /* ---------- Mercado Pago ---------- */
+      HP.PAY = { alias: "maxi21.medina.mp", cvu: "0000003100059567603555", holder: "Maximiliano Javier Medina", link: "https://mpago.la/2jqJhuu" };
+      HP.normPay = function (p) {
+        p = HP.isObj(p) ? p : {};
+        const out = {};
+        Object.keys(HP.PAY).forEach((k) => { out[k] = typeof p[k] === "string" ? p[k] : HP.PAY[k]; });
+        return out;
+      };
+      HP.pcfg = () => {
+        const p = HP.normPay(HP.site && HP.site.payment), out = {};
+        Object.keys(p).forEach((k) => { out[k] = String(p[k] || "").trim(); });
+        if (!/^https?:\/\//i.test(out.link)) out.link = "";
+        return out;
+      };
+      HP.normalize = function (d) {
+        const base = HP.clone(HP.DEFAULT);
+        if (!d || typeof d !== "object") return base;
+        return {
+          theme: Object.assign(base.theme, d.theme || {}),
+          brand: Object.assign(base.brand, d.brand || {}),
+          sections: Array.isArray(d.sections) ? d.sections : base.sections,
+          categories: Array.isArray(d.categories) ? d.categories : base.categories,
+          kits: (Array.isArray(d.kits) ? d.kits : base.kits).map((k) => {
+            const o = Object.assign({ price: null, active: true, images: [], desc: "", fullName: "", recipe: [] }, k);
+            delete o.stock;
+            if (!Array.isArray(o.recipe)) o.recipe = [];
+            return o;
+          }),
+          snacks: Array.isArray(d.snacks) ? d.snacks : base.snacks,
+          insumos: Array.isArray(d.insumos) ? d.insumos.filter((x) => x && x.id) : base.insumos,
+          delivery_fee: Number(d.delivery_fee) > 0 ? Number(d.delivery_fee) : null,
+          delivery: HP.normDelivery(d.delivery, d.delivery_fee),
+          hours: HP.normHours(d.hours),
+          payment: HP.normPay(d.payment)
+        };
+      };
+      HP.site = HP.normalize(SITE);
+
+      // Fotos: las de la tienda se guardan por nombre de archivo o link.
+      HP.img = (src) => (!src ? "" : (/^(https?:|data:|blob:|\/)/.test(src) ? src : "../" + encodeURI(src)));
+      // Una foto que vive solo en la carpeta de la tienda no se puede ver acá: muestra un recuadro con su nombre.
+      HP.NOIMG = "data:image/svg+xml;utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104"><rect width="104" height="104" fill="#1b1917"/><text x="52" y="50" font-size="26" text-anchor="middle">📷</text><text x="52" y="74" font-family="sans-serif" font-size="11" fill="#b8b1a2" text-anchor="middle">En la tienda</text></svg>');
+      document.addEventListener("error", (ev) => {
+        const im = ev.target;
+        if (!im || im.tagName !== "IMG" || im.dataset.broken) return;
+        im.dataset.broken = "1";
+        im.title = im.getAttribute("src") || "";
+        im.src = HP.NOIMG;
+      }, true);
+
+      // Helpers
+      HP.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      HP.fmt = (n) => "$" + Number(n).toLocaleString("es-AR");
+      HP.$ = (id) => document.getElementById(id);
+      HP.kit = (id) => HP.site.kits.find((k) => k.id === id);
+      HP.hasPrice = (k) => !!k && typeof k.price === "number" && !isNaN(k.price);
+      /* ---------- Stock por insumo ---------- */
+      HP.stock = {}; // insumo id -> cantidad. Solo los que tienen fila en la tabla insumos se controlan.
+      HP.stockLoaded = false;
+      HP.has = (o, k) => !!k && Object.prototype.hasOwnProperty.call(o, k);
+      HP.insName = (id) => { const x = (HP.site.insumos || []).find((i) => i.id === id); return x ? x.name || id : id; };
+      HP.lineQty = (l) => Math.max(1, Math.floor(Number(l.qty)));
+      HP.lines = (k) => (k && Array.isArray(k.recipe) ? k.recipe : []).filter((l) => l && l.insumo && Number(l.qty) > 0);
+      // Unidades del kit que alcanzan con las cantidades rem (solo la receta).
+      HP.recipeCap = function (k, rem) {
+        let n = Infinity;
+        HP.lines(k).forEach((l) => {
+          if (HP.has(rem, l.insumo)) n = Math.min(n, Math.floor(Math.max(0, rem[l.insumo]) / HP.lineQty(l)));
+        });
+        return n;
+      };
+
+      HP.FONTS_DISPLAY = ["Permanent Marker", "Bangers", "Anton", "Bebas Neue", "Lobster", "Pacifico", "Righteous", "Geist"];
+      HP.FONTS_BODY = ["Geist", "Montserrat", "Poppins"];
+      // La tienda pública se dibuja en su propia página; acá no hay vista previa.
+      HP.render = function () {};
+
+      /* Estados de pedido (los mismos que lee la tienda con order_status). */
+      HP.ST_LABEL = { nuevo: "Nuevo", preparando: "Preparando", entregado: "Entregado", cancelado: "Cancelado" };
+      HP.normStatus = (s) => { s = String(s || "nuevo").toLowerCase(); return s === "confirmado" ? "preparando" : HP.ST_LABEL[s] ? s : "nuevo"; };
+
+      /* ---------- Distancias ---------- */
+      HP.hav = function (a, b) {
+        const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+      };
+
+      /* ---------- Mapa (Leaflet) ---------- */
+      HP.PIN_SVG = '<svg class="x-pin" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.5 17 43 17 43s16-14.5 16-26.3C33 8 25.8 1 17 1z" fill="#e3262e" stroke="#ffffff" stroke-width="2"/><circle cx="17" cy="16.5" r="6" fill="#f5c518"/></svg>';
+      HP.makeMap = function (center, zoom, small) {
+        const m = { wrap: document.createElement("div"), leaf: null, map: null, center, zoom, onMove: null };
+        m.wrap.className = "x-dlv__map" + (small ? " x-dlv__map--sm" : "");
+        if (!window.L) {
+          const p = document.createElement("p");
+          p.className = "x-dlv__nomap";
+          p.textContent = "El mapa no cargó. Cargá la latitud y longitud a mano o usá tu ubicación.";
+          m.wrap.appendChild(p);
+          return m;
+        }
+        m.leaf = document.createElement("div");
+        m.leaf.className = "x-leaf";
+        m.wrap.appendChild(m.leaf);
+        m.wrap.insertAdjacentHTML("beforeend", HP.PIN_SVG +
+          '<div class="x-layer" role="group" aria-label="Tipo de mapa"><button type="button" data-layer="sat" aria-pressed="true">🛰️ Satélite</button><button type="button" data-layer="osm" aria-pressed="false">🗺️ Mapa</button></div>');
+        m.wrap.querySelectorAll("[data-layer]").forEach((b) => b.addEventListener("click", (ev) => { ev.preventDefault(); HP.mapLayer(m, b.dataset.layer); }));
+        if ("IntersectionObserver" in window) new IntersectionObserver((es) => { if (es[0].isIntersecting && m.map) m.map.invalidateSize(); }).observe(m.wrap);
+        return m;
+      };
+      HP.initMap = function (m) {
+        if (m.map || !m.leaf || !m.wrap.isConnected) return;
+        const map = L.map(m.leaf, { center: [m.center.lat, m.center.lng], zoom: m.zoom, maxZoom: 19, zoomControl: true });
+        map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+        const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+        m.sat = L.layerGroup([
+          L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: 'Imágenes © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics' }),
+          L.tileLayer(esri + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }),
+          L.tileLayer(esri + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Etiquetas © Esri" })
+        ]);
+        m.osm = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles © Esri" });
+        m.sat.addTo(map);
+        m.map = map;
+        map.on("moveend", () => { const c = map.getCenter(); m.center = { lat: c.lat, lng: c.lng }; if (m.onMove) m.onMove(m.center); });
+      };
+      HP.mapLayer = function (m, which) {
+        if (!m.map) return;
+        const on = which === "osm" ? m.osm : m.sat, off = which === "osm" ? m.sat : m.osm;
+        m.map.removeLayer(off);
+        if (!m.map.hasLayer(on)) on.addTo(m.map);
+        m.wrap.querySelectorAll("[data-layer]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.layer === which)));
+      };
+      HP.mapFix = function (m) { if (m && m.map) setTimeout(() => m.map.invalidateSize(), 0); };
+
+      /* ================================================================
+         SUPABASE — lectura de lo publicado. Cualquier error deja SITE.
+         ================================================================ */
+      // Cantidades de la tabla insumos. Un insumo sin fila no se controla.
+      // Solo se lee cuando lo publicado ya trae el catálogo de insumos.
+      HP.remoteInsumos = false;
+      HP.loadInsumos = function () {
+        if (!HP.sb || !HP.remoteInsumos) return Promise.resolve();
+        try {
+          return Promise.resolve(HP.sb.from("insumos").select("id,qty"))
+            .then((res) => {
+              if (!res || res.error || !Array.isArray(res.data)) return;
+              const s = {};
+              res.data.forEach((r) => {
+                if (r && r.id && r.qty !== null && r.qty !== undefined && !isNaN(Number(r.qty))) s[r.id] = Math.max(0, Math.floor(Number(r.qty)));
+              });
+              HP.stock = s;
+              HP.stockLoaded = true;
+            })
+            .catch(() => {});
+        } catch (e) { return Promise.resolve(); }
+      };
+      HP.loadRemote = function () {
+        if (!HP.sb) return Promise.resolve();
+        try {
+          return Promise.resolve(HP.sb.from("site_config").select("data").eq("id", 1).maybeSingle())
+            .then((res) => {
+              const d = res && !res.error && res.data && res.data.data;
+              HP.remoteInsumos = HP.isObj(d) && Array.isArray(d.insumos);
+              if (HP.isObj(d) && Object.keys(d).length && !HP.dirty) {
+                HP.site = HP.normalize(HP.deepMerge(HP.clone(SITE), d));
+              }
+            })
+            .catch(() => {})
+            .then(() => (HP.dirty ? null : HP.loadInsumos()))
+            .then(() => { if (!HP.dirty) { HP.render(); if (HP.onRemote) HP.onRemote(); } })
+            .catch(() => {});
+        } catch (e) { return Promise.resolve(); }
+      };
+    </script>
+    <script src="hark.js"></script>
+    <script>
+      /* ================================================================
+         ADMIN — panel con pestañas. "Guardar" publica en Supabase y la
+         tienda pública lo lee al instante.
+         ================================================================ */
+      const A = { tab: "diseno", uid: 0, orders: null };
+      try {
+        const pp = document.permissionsPolicy || document.featurePolicy;
+        if (pp && pp.allowsFeature && !pp.allowsFeature("geolocation")) A.geoOff = true;
+      } catch (e) {}
+      A.TABS = [
+        ["diseno", "Diseño"], ["textos", "Textos y marca"], ["secciones", "Secciones"],
+        ["kits", "Kits"], ["insumos", "Insumos"], ["snacks", "Snacks"], ["pedidos", "Pedidos"], ["envios", "Envíos y pagos"], ["publicar", "Publicar"]
+      ];
+      A.STATUSES = ["nuevo", "preparando", "entregado", "cancelado"];
+      A.TYPES = { hero: "Portada", perks: "Beneficios", kits: "Kits de una categoría", steps: "Pasos", text: "Texto", order: "Pedido" };
+      A.el = HP.$("x-admin");
+      A.body = HP.$("a-body");
+      const esc = HP.esc;
+
+      // Lee y escribe en HP.site con rutas tipo "kits.3.price".
+      A.get = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), HP.site);
+      A.set = function (path, v) {
+        const ks = path.split("."), last = ks.pop();
+        const o = ks.reduce((x, k) => x[k], HP.site);
+        o[last] = v;
+      };
+
+      // Piezas de formulario.
+      A.f = function (label, path, opt) {
+        opt = opt || {};
+        const id = "a-f" + A.uid++, v = A.get(path), t = opt.type || "text";
+        let input;
+        if (t === "textarea") input = '<textarea id="' + id + '" data-k="' + path + '"' + (opt.cls ? ' class="' + opt.cls + '"' : "") + ">" + esc(v) + "</textarea>";
+        else if (t === "select")
+          input = '<select id="' + id + '" data-k="' + path + '">' +
+            opt.options.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("") + "</select>";
+        else
+          input = '<input id="' + id + '" type="' + (t === "num" || t === "dec" || t === "km" ? "number" : t) + '" data-k="' + path + '" data-t="' + t + '"' +
+            (t === "num" ? ' inputmode="numeric" min="0" step="1"' : t === "km" ? ' inputmode="decimal" min="0" step="0.1"' : t === "dec" ? ' inputmode="decimal" step="any"' : "") + ' value="' + esc(v == null ? "" : v) + '"' + (opt.ph ? ' placeholder="' + esc(opt.ph) + '"' : "") + " />";
+        return '<div class="x-field"><label for="' + id + '">' + esc(label) + "</label>" + input + (opt.hint ? '<p class="x-adm-note">' + esc(opt.hint) + "</p>" : "") + "</div>";
+      };
+      A.chk = (label, path) =>
+        '<label class="x-check"><input type="checkbox" data-k="' + path + '" data-t="bool"' + (A.get(path) !== false ? " checked" : "") + " /> " + esc(label) + "</label>";
+      A.btn = (label, act, extra, cls) =>
+        '<button type="button" class="x-ibtn' + (cls ? " " + cls : "") + '" data-a="' + act + '"' + (extra || "") + ">" + label + "</button>";
+      // Subir, bajar y borrar un elemento de una lista.
+      A.moves = function (arr, i, len, what) {
+        const p = ' data-p="' + arr + '" data-i="' + i + '"';
+        return A.btn("↑", "up", p + ' aria-label="Subir ' + esc(what) + '"' + (i === 0 ? " disabled" : "")) +
+          A.btn("↓", "down", p + ' aria-label="Bajar ' + esc(what) + '"' + (i === len - 1 ? " disabled" : "")) +
+          A.btn("Borrar", "del", p + ' data-what="' + esc(what) + '"', "x-ibtn--danger");
+      };
+      // Foto: miniatura(s), subir archivo o pegar link.
+      A.images = function (path, single) {
+        const list = single ? (A.get(path) ? [A.get(path)] : []) : A.get(path) || [];
+        const id = "a-f" + A.uid++;
+        return '<div class="x-thumbs">' +
+          list.map((src, i) =>
+            '<div class="x-thumb"><img src="' + esc(HP.img(src)) + '" alt="" /><div>' +
+            (single ? "" : A.btn("←", "up", ' data-p="' + path + '" data-i="' + i + '" aria-label="Mover foto antes"' + (i ? "" : " disabled")) +
+              A.btn("→", "down", ' data-p="' + path + '" data-i="' + i + '" aria-label="Mover foto después"' + (i === list.length - 1 ? " disabled" : ""))) +
+            A.btn("✕", single ? "clearimg" : "del", ' data-p="' + path + '" data-i="' + i + '" data-what="esta foto" aria-label="Quitar foto"', "x-ibtn--danger") +
+            "</div></div>").join("") +
+          "</div>" +
+          '<div class="x-adm-row"><div class="x-field"><label for="' + id + 'u">Link de imagen</label><input id="' + id + 'u" type="url" placeholder="https://…" /></div>' +
+          A.btn("Usar link", "imgurl", ' data-p="' + path + '" data-src="' + id + 'u"' + (single ? " data-single" : "")) +
+          '<div class="x-field"><label for="' + id + '">Subir foto</label><input id="' + id + '" type="file" accept="image/*" data-up="' + path + '" data-url="' + id + 'u"' + (single ? " data-single" : "") + " /></div></div>";
+      };
+
+      /* ---------- Pestañas ---------- */
+      A.views = {
+        diseno() {
+          const fd = HP.FONTS_DISPLAY.map((f) => [f, f]), fb = HP.FONTS_BODY.map((f) => [f, f]);
+          return '<div class="x-adm-card"><h3>Colores</h3><div class="x-adm-row">' +
+            A.f("Principal", "theme.accent", { type: "color" }) + A.f("Secundario", "theme.accent2", { type: "color" }) +
+            A.f("Fondo", "theme.bg", { type: "color" }) + "</div><div class=\"x-adm-row\">" +
+            A.f("Tarjetas", "theme.surface", { type: "color" }) + A.f("Texto", "theme.text", { type: "color" }) +
+            A.f("Texto suave", "theme.muted", { type: "color" }) + "</div></div>" +
+            '<div class="x-adm-card"><h3>Tipografías</h3>' +
+            A.f("Títulos", "theme.displayFont", { type: "select", options: fd }) +
+            A.f("Texto", "theme.bodyFont", { type: "select", options: fb }) + "</div>" +
+            '<p class="x-adm-note">Los colores y tipografías se aplican en la tienda al guardar. Tocá «Ver tienda» arriba para ver cómo queda.</p>';
+        },
+        textos() {
+          return '<div class="x-adm-card"><h3>Marca</h3>' +
+            A.f("Nombre", "brand.name") + A.f("Título de la pestaña", "brand.title") +
+            A.f("WhatsApp para pedidos", "brand.whatsapp", { type: "tel", ph: "5491122334455", hint: "Con código de país, sin + ni espacios. Vacío = «WhatsApp próximamente»." }) +
+            A.f("Instagram", "brand.instagram", { type: "url", ph: "https://instagram.com/…", hint: "Link completo. Vacío = no se muestra." }) + "</div>" +
+            '<div class="x-adm-card"><h3>Textos</h3>' +
+            A.f("Saludo del mensaje de WhatsApp", "brand.waGreeting") +
+            A.f("Botón de las tarjetas", "brand.addLabel") + A.f("Botón de enviar", "brand.waLabel") +
+            A.f("Aviso de edad", "brand.ageNote") + A.f("Pie de página", "brand.footer", { type: "textarea" }) + "</div>" +
+            '<p class="x-adm-note">Los textos de cada sección se editan en «Secciones». Envío, horario y Mercado Pago están en «Envíos y pagos».</p>';
+        },
+        envios() {
+          return '<div class="x-adm-card"><h3>Envío por distancia</h3>' +
+            '<p class="x-adm-note">Origen: desde dónde se mide la distancia por calles. Mové el mini mapa para ajustar el pin.</p>' +
+            '<div class="x-adm-row">' + A.f("Origen · latitud", "delivery.origin.lat", { type: "dec", ph: "-34.780854" }) + A.f("Origen · longitud", "delivery.origin.lng", { type: "dec", ph: "-58.189821" }) + "</div>" +
+            (A.geoFailed ? '<p class="x-adm-note">No se pudo acceder a la ubicación desde acá. Mové el pin a tu casa o cargá lat/lng y tocá Guardar.</p>'
+              : A.geoOff ? "" : '<div class="x-adm-row">' + A.btn("📱 Usar mi ubicación actual", "originhere") + "</div>") +
+            '<div id="a-omap-slot"></div><p class="x-dlv__hint">Mové el mapa para ajustar el pin</p>' +
+            A.f("Radio de envío gratis (km)", "delivery.free_radius_km", { type: "km", ph: "1.0", hint: "1 km ≈ 10 cuadras. Hasta acá el envío es gratis siempre." }) +
+            A.f("Costo de envío ($)", "delivery.fee", { type: "num", ph: "2000", hint: "Entre el radio gratis y la distancia máxima." }) +
+            A.f("Compra mínima para envío gratis ($)", "delivery.free_min", { type: "num", ph: "10000", hint: "Dentro de la zona, desde este subtotal el envío es gratis. 0 = no aplica." }) +
+            A.f("Distancia máxima (km)", "delivery.max_km", { type: "km", ph: "4", hint: "Más lejos: fuera de zona (Uber/DiDi a cargo del cliente, o retiro)." }) + "</div>" +
+            '<div class="x-adm-card"><h3>Horario de atención</h3><p class="x-adm-note">Hora de Argentina. Si el cierre es antes que la apertura, cruza la medianoche.</p>' +
+            '<div class="x-adm-row">' + A.f("Hora de apertura", "hours.open", { type: "time" }) + A.f("Hora de cierre", "hours.close", { type: "time" }) + "</div>" +
+            A.chk("Bloquear pedidos fuera de horario", "hours.block") +
+            '<p class="x-adm-note">Desactivado: fuera de horario se puede pedir igual y el pedido llega marcado «PEDIDO FUERA DE HORARIO».</p></div>' +
+            '<div class="x-adm-card"><h3>Mercado Pago</h3>' +
+            A.f("Alias", "payment.alias") + A.f("CVU", "payment.cvu", { hint: "22 dígitos." }) + A.f("Titular", "payment.holder") +
+            A.f("Link de pago", "payment.link", { type: "url", ph: "https://mpago.la/…" }) + "</div>";
+        },
+        secciones() {
+          const S = HP.site.sections, cats = HP.site.categories.map((c) => [c.id, c.name]);
+          return S.map((s, i) => {
+            const p = "sections." + i + ".";
+            let fields = "";
+            if (s.type !== "perks") fields += A.f("Nombre en el menú", p + "nav", { hint: "Vacío = no aparece en el menú." });
+            if (s.type === "hero") {
+              fields += A.f("Etiqueta", p + "eyebrow") + A.f("Título", p + "title") + A.f("Frase", p + "lede") + A.f("Bajada", p + "sub", { type: "textarea" }) +
+                A.f("Línea chica", p + "meta") + '<div class="x-adm-row">' + A.f("Botón 1", p + "ctaText") + A.f("Lleva a", p + "ctaLink") + "</div>" +
+                '<div class="x-adm-row">' + A.f("Botón 2", p + "cta2Text") + A.f("Lleva a", p + "cta2Link") + "</div>" +
+                A.f("Descripción de la foto", p + "imageAlt") + A.images(p + "image", true);
+            } else if (s.type === "perks") {
+              fields += A.f("Nombre (para lectores de pantalla)", p + "title") + (s.items || []).map((it, j) =>
+                '<div class="x-adm-card"><div class="x-adm-row">' + A.f("Ícono", p + "items." + j + ".icon") + A.f("Título", p + "items." + j + ".title") + "</div>" +
+                A.f("Texto", p + "items." + j + ".text") + '<div class="x-adm-row">' + A.moves(p + "items", j, s.items.length, "beneficio") + "</div></div>").join("") +
+                A.btn("+ Beneficio", "additem", ' data-p="' + p + 'items" data-kind="perk"');
+            } else {
+              fields += A.f("Etiqueta", p + "eyebrow") + A.f("Título", p + "title") + A.f("Bajada", p + "sub");
+              if (s.type === "kits") fields += A.f("Categoría", p + "category", { type: "select", options: cats });
+              if (s.type === "text") fields += A.f("Texto", p + "body", { type: "textarea", hint: "Dejá una línea vacía entre párrafos." });
+              if (s.type === "steps")
+                fields += (s.items || []).map((it, j) =>
+                  '<div class="x-adm-card"><div class="x-adm-row">' + A.f("Etiqueta", p + "items." + j + ".eyebrow") + A.f("Título", p + "items." + j + ".title") + "</div>" +
+                  A.f("Texto", p + "items." + j + ".text") + '<div class="x-adm-row">' + A.moves(p + "items", j, s.items.length, "paso") + "</div></div>").join("") +
+                  A.btn("+ Paso", "additem", ' data-p="' + p + 'items" data-kind="step"');
+            }
+            const name = s.nav || s.title || A.TYPES[s.type];
+            return '<div class="x-adm-card' + (s.enabled === false ? " is-off" : "") + '"><div class="x-adm-row"><p class="x-adm-row__grow">' + esc(name) +
+              "<small>" + esc(A.TYPES[s.type] || s.type) + " · #" + esc(s.id) + "</small></p>" + A.chk("Visible", p + "enabled") + "</div>" +
+              '<div class="x-adm-row">' + A.moves("sections", i, S.length, "la sección " + name) + "</div>" +
+              "<details><summary>Editar contenido</summary>" + fields + "</details></div>";
+          }).join("") +
+            '<div class="x-adm-card"><h3>Sumar sección</h3><div class="x-adm-row"><div class="x-field"><label for="a-newsec">Tipo</label><select id="a-newsec">' +
+            Object.keys(A.TYPES).map((t) => '<option value="' + t + '">' + A.TYPES[t] + "</option>").join("") + "</select></div>" +
+            A.btn("+ Sumar", "addsec") + "</div></div>";
+        },
+        kits() {
+          const K = HP.site.kits, C = HP.site.categories, cats = C.map((c) => [c.id, c.name]);
+          return '<div class="x-adm-card"><h3>Categorías</h3>' + C.map((c, i) =>
+            '<div class="x-adm-row">' + A.f("Nombre · id " + c.id, "categories." + i + ".name") + A.moves("categories", i, C.length, "la categoría " + c.name) + "</div>").join("") +
+            '<div class="x-adm-row"><div class="x-field"><label for="a-newcat">Nueva categoría</label><input id="a-newcat" placeholder="Ej.: Combos" /></div>' +
+            A.btn("Agregar", "addcat") + "</div>" + '<p class="x-adm-note">Para mostrar una categoría nueva, sumá una sección «Kits de una categoría».</p></div>' +
+            C.map((c) => {
+              const list = K.map((k, i) => [k, i]).filter((x) => x[0].category === c.id);
+              return '<h3 class="x-adm-row__grow">' + esc(c.name) + "</h3>" + (list.length ? "" : '<p class="x-adm-note">Sin kits.</p>') + list.map(([k, i]) => A.kitCard(k, i, cats)).join("");
+            }).join("") +
+            K.map((k, i) => [k, i]).filter((x) => !C.some((c) => c.id === x[0].category)).map(([k, i]) => A.kitCard(k, i, cats)).join("") +
+            '<div class="x-adm-card"><h3>Sumar kit</h3><div class="x-adm-row"><div class="x-field"><label for="a-newkit">Categoría</label><select id="a-newkit">' +
+            cats.map((c) => '<option value="' + esc(c[0]) + '">' + esc(c[1]) + "</option>").join("") + "</select></div>" + A.btn("+ Kit", "addkit") + "</div></div>";
+        },
+        insumos() {
+          const I = HP.site.insumos || (HP.site.insumos = []);
+          return '<div class="x-adm-card"><p class="x-adm-note">El stock se carga por insumo. Cada kit descuenta según su receta.</p>' +
+            '<p class="x-adm-note">Con ' + LOW_STOCK + " o menos unidades de un kit se muestra «Quedan N»; en 0, «SIN STOCK». Una cantidad vacía se guarda como 0.</p>" +
+            '<p class="x-adm-note is-bad">Ojo: al guardar, las cantidades de esta pantalla pisan las de Supabase (los pedidos que entraron mientras editabas se pierden del conteo). Se traen frescas al entrar; si pasó un rato, tocá «Recargar cantidades» antes de cambiar algo.</p>' +
+            '<div class="x-adm-row">' + A.btn("Recargar cantidades", "reloadins") + "</div></div>" +
+            (I.length ? "" : '<p class="x-adm-note">Todavía no hay insumos.</p>') +
+            I.map((x, i) => {
+              const fid = "a-f" + A.uid++, has = HP.has(HP.stock, x.id), q = has ? HP.stock[x.id] : "";
+              const d = (n, lab, what) => A.btn(lab, "insq", ' data-id="' + esc(x.id) + '" data-d="' + n + '" aria-label="' + esc(what + " " + (x.name || x.id)) + '"');
+              return '<div class="x-adm-card"><div class="x-adm-row">' + A.f("Nombre · id " + x.id, "insumos." + i + ".name") +
+                '<div class="x-field"><label for="' + fid + '">Cantidad</label><input id="' + fid + '" type="number" inputmode="numeric" min="0" step="1" data-ins="' +
+                esc(x.id) + '" value="' + esc(q) + '" placeholder="Sin cargar" /></div></div>' +
+                '<div class="x-adm-row">' + d(-1, "−1", "Restar uno de") + d(1, "+1", "Sumar uno de") + d(12, "+12", "Sumar doce de") + d("zero", "0", "Poner en cero") +
+                A.btn("Borrar", "delins", ' data-i="' + i + '"', "x-ibtn--danger") + "</div></div>";
+            }).join("") +
+            '<div class="x-adm-card"><h3>Agregar insumo</h3><div class="x-adm-row"><div class="x-field"><label for="a-newins">Nombre</label>' +
+            '<input id="a-newins" placeholder="Ej.: Fernet" /></div>' + A.btn("Agregar insumo", "addins") + "</div></div>";
+        },
+        snacks() {
+          const S = HP.site.snacks, ins = [["", "Ninguno"]].concat((HP.site.insumos || []).map((x) => [x.id, x.name || x.id]));
+          return '<p class="x-adm-note">Los snacks visibles aparecen como opciones en el pedido. Cada snack elegido descuenta 1 de su insumo.</p>' + S.map((s, i) =>
+            '<div class="x-adm-card"><div class="x-adm-row">' + A.f("Snack", "snacks." + i + ".name") + A.chk("Visible", "snacks." + i + ".active") + "</div>" +
+            A.f("Insumo que descuenta", "snacks." + i + ".insumo", { type: "select", options: ins }) +
+            '<div class="x-adm-row">' + A.moves("snacks", i, S.length, s.name) + "</div></div>").join("") +
+            A.btn("+ Snack", "addsnack");
+        },
+        pedidos() {
+          if (A.orders === null) { A.loadOrders(); return A.soundBar() + '<p class="x-adm-note">Cargando pedidos…</p>'; }
+          if (A.orders.error) return A.soundBar() + '<p class="x-adm-note is-bad">No se pudieron leer los pedidos: ' + esc(A.orders.error) + "</p>" + A.btn("Reintentar", "reloadorders");
+          const list = A.orders.list, hist = A.history && !A.noArchive;
+          const head = hist
+            ? list.length + " pedido" + (list.length === 1 ? "" : "s") + " archivado" + (list.length === 1 ? "" : "s") + ", el más nuevo primero."
+            : list.length + " pedido" + (list.length === 1 ? "" : "s") + (A.noArchive ? "" : " activo" + (list.length === 1 ? "" : "s")) + ", el más nuevo primero.";
+          return A.soundBar() + '<div class="x-adm-row"><p class="x-adm-note x-adm-row__grow">' + head + "</p>" +
+            (A.noArchive ? "" : A.btn(hist ? "Ver activos" : "Ver historial", "togglehist", ' aria-pressed="' + !!hist + '"')) +
+            A.btn("Actualizar", "reloadorders") + "</div>" +
+            (A.noArchive ? '<p class="x-adm-note">Para archivar pedidos falta la columna «archived» en Supabase: por ahora se muestran todos.</p>' : "") +
+            (list.length ? "" : '<p class="x-adm-note">' + (hist ? "No hay pedidos archivados." : "Todavía no hay pedidos.") + "</p>") +
+            list.map((o) => {
+              const items = Array.isArray(o.items) ? o.items : [];
+              const date = o.created_at ? new Date(o.created_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "";
+              const sid = "a-os" + o.id, st = HP.normStatus(o.status), done = st === "entregado" || st === "cancelado";
+              const wa = A.notify[o.id] && A.waLink(o, A.notify[o.id]);
+              return '<div class="x-adm-card' + (st === "cancelado" ? " is-off" : "") + '"><div class="x-adm-row"><p class="x-adm-row__grow">Pedido #' + esc(o.id) +
+                (A.fresh[o.id] ? '<span class="x-adm-tag">Nuevo</span>' : "") +
+                "<small>" + esc(date) + "</small></p><p><b>" + (o.total !== null && o.total !== undefined ? esc(HP.fmt(o.total)) : "A confirmar") + "</b></p></div>" +
+                '<p class="x-adm-note">' + esc(o.customer_name || "Sin nombre") + (o.customer_phone ? " · " + esc(o.customer_phone) : "") +
+                (o.address ? " · " + esc(String(o.address).replace(/\s*\|\s*Ubicación:\s*https:\/\/www\.google\.com\/maps\?q=[-0-9.,]+/, "")) : "") + "</p>" +
+                (A.mapUrl(o.address) || A.payLink(o) ? '<div class="x-adm-row">' +
+                  (A.mapUrl(o.address) ? '<a class="x-maplink" href="' + esc(A.mapUrl(o.address)) + '" target="_blank" rel="noopener">📍 Ver en mapa</a>' : "") +
+                  (A.payLink(o) ? '<a class="x-maplink" href="' + esc(A.payLink(o)) + '" target="_blank" rel="noopener">💳 Enviar datos de pago</a>' : "") + "</div>" : "") +
+                '<ul class="x-adm-steps">' + items.map((it) => "<li>" + esc(it.qty) + "x " + esc(it.name || it.kit_id) +
+                  (Array.isArray(it.snacks) && it.snacks.length ? " (" + esc(it.snacks.join(", ")) + ")" : "") + "</li>").join("") + "</ul>" +
+                '<div class="x-field"><label for="' + sid + '">Estado</label><select id="' + sid + '" data-order="' + esc(o.id) + '">' +
+                A.STATUSES.map((s) => '<option value="' + s + '"' + (s === st ? " selected" : "") + ">" + HP.ST_LABEL[s] + "</option>").join("") +
+                "</select></div>" +
+                (wa ? '<a class="x-wa-notify" href="' + esc(wa) + '" target="_blank" rel="noopener">Avisar al cliente por WhatsApp</a>' : "") +
+                (A.noArchive ? "" : hist
+                  ? '<div class="x-adm-row">' + A.btn("Desarchivar", "unarchive", ' data-id="' + esc(o.id) + '"') + "</div>"
+                  : done ? '<div class="x-adm-row">' + A.btn("OK, archivar", "archive", ' data-id="' + esc(o.id) + '"') + "</div>" : "") +
+                "</div>";
+            }).join("");
+        },
+        publicar() {
+          return '<div class="x-adm-card"><h3>Estado</h3><p class="x-adm-note ' + (HP.sb ? "is-ok" : "is-bad") + '">' +
+            (HP.sb ? "Conectado a Supabase. Todo lo que guardás acá se publica al instante." : "No se pudo cargar Supabase. Revisá tu conexión y recargá la página.") + "</p>" +
+            '<div class="x-adm-row"><a class="x-cta" href="https://hay-previa.vercel.app/" target="_blank" rel="noopener">Ver tienda</a></div></div>';
+        }
+      };
+
+      /* ---------- Pedidos ---------- */
+      A.history = false;   // true: muestra los archivados
+      A.noArchive = false; // la columna archived todavía no existe
+      A.activeCount = null;
+      A.notify = {};       // id -> estado recién puesto (muestra el botón de WhatsApp)
+      A.fresh = {};        // ids que llegaron con el panel abierto
+      A.seen = null;       // ids ya conocidos, para avisar solo de los nuevos
+      // Pedidos activos (o archivados). Si falla el filtro por archived, trae todo como antes.
+      A.fetchOrders = function (archived) {
+        const base = () => HP.sb.from("orders").select("*").order("created_at", { ascending: false });
+        if (A.noArchive) return Promise.resolve().then(base);
+        return Promise.resolve()
+          .then(() => base().eq("archived", archived))
+          .then((res) => {
+            if (!res.error) return res;
+            A.noArchive = true;
+            return base();
+          });
+      };
+      A.markSeen = function (list) {
+        if (!A.seen) A.seen = {};
+        list.forEach((o) => { A.seen[o.id] = true; });
+      };
+      A.loadOrders = function () {
+        if (A._loadingOrders) return;
+        A._loadingOrders = true;
+        const hist = A.history && !A.noArchive;
+        A.fetchOrders(hist)
+          .then((res) => {
+            A.orders = res.error ? { error: res.error.message } : { list: res.data || [] };
+            if (!res.error && !(A.history && !A.noArchive)) { A.activeCount = A.orders.list.length; A.markSeen(A.orders.list); }
+          })
+          .catch((e) => { A.orders = { error: (e && e.message) || "sin conexión" }; })
+          .then(() => { A._loadingOrders = false; A.redraw(); });
+      };
+      A.findOrder = (id) => A.orders && A.orders.list && A.orders.list.find((x) => String(x.id) === String(id));
+      A.setOrderStatus = function (sel) {
+        const id = sel.dataset.order, status = sel.value, status_at = new Date().toISOString();
+        A.status("Actualizando pedido #" + id + "…");
+        Promise.resolve()
+          .then(() => HP.sb.from("orders").update({ status, status_at }).eq("id", id))
+          .then((res) => (res.error && /status_at/i.test(res.error.message || "") ? HP.sb.from("orders").update({ status }).eq("id", id) : res))
+          .then((res) => {
+            if (res.error) throw res.error;
+            const o = A.findOrder(id);
+            if (o) { o.status = status; o.status_at = status_at; }
+            if (status !== "nuevo") A.notify[id] = status; else delete A.notify[id];
+            delete A.fresh[id];
+            A.draw();
+            A.status("Pedido #" + id + ": " + HP.ST_LABEL[status] + " ✔", "ok");
+          })
+          .catch((e) => A.status("No se pudo cambiar el estado: " + ((e && e.message) || "error"), "bad"));
+      };
+      A.setArchived = function (id, archived) {
+        A.status((archived ? "Archivando" : "Desarchivando") + " pedido #" + id + "…");
+        Promise.resolve()
+          .then(() => HP.sb.from("orders").update({ archived }).eq("id", id))
+          .then((res) => {
+            if (res.error) throw res.error;
+            if (A.orders && A.orders.list) A.orders.list = A.orders.list.filter((x) => String(x.id) !== String(id));
+            if (A.activeCount !== null) A.activeCount = Math.max(0, A.activeCount + (archived ? -1 : 1));
+            delete A.notify[id];
+            A.draw();
+            A.status("Pedido #" + id + (archived ? " archivado ✔" : " de vuelta en activos ✔"), "ok");
+          })
+          .catch((e) => A.status("No se pudo " + (archived ? "archivar" : "desarchivar") + ": " + ((e && e.message) || "error"), "bad"));
+      };
+
+      // Teléfono argentino a formato wa.me (549 + área + número).
+      A.waPhone = function (raw) {
+        let d = String(raw || "").replace(/\D/g, "");
+        if (!d) return "";
+        if (d[0] === "0") d = d.slice(1);
+        if (/^15\d{8}$/.test(d)) d = "11" + d.slice(2);
+        if (d.length === 10) d = "549" + d;
+        else if (/^54/.test(d) && !/^549/.test(d)) d = "549" + d.slice(2);
+        return d;
+      };
+      A.waLink = function (o, status) {
+        const tel = A.waPhone(o.customer_phone);
+        if (!tel) return "";
+        const n = String(o.customer_name || "").trim().split(/\s+/)[0] || "", brand = HP.site.brand.name || "HAY PREVIA!!";
+        const msg = {
+          preparando: "¡Hola " + n + "! Tu pedido #" + o.id + " de " + brand + " ya se está preparando 🍹",
+          entregado: "¡Gracias " + n + "! Tu pedido #" + o.id + " fue entregado. ¡Buena previa! 🎉",
+          cancelado: "Hola " + n + ", tu pedido #" + o.id + " fue cancelado. Cualquier duda escribinos."
+        }[status];
+        return msg ? "https://wa.me/" + tel + "?text=" + encodeURIComponent(msg.replace(/\s+([!,])/g, "$1")) : "";
+      };
+
+      /* ---------- Aviso de pedido nuevo ---------- */
+      // Un único AudioContext para toda la página.
+      A.AC = window.AudioContext || window.webkitAudioContext;
+      A.audio = function () {
+        if (!A.ac && A.AC) { try { A.ac = new A.AC(); } catch (e) { A.ac = null; } }
+        return A.ac;
+      };
+      A.soundOn = () => !!A.ac && A.ac.state === "running";
+      // Reanuda el contexto y toca un tono casi mudo (debe correr dentro de un toque).
+      A.unlockAudio = function () {
+        const ac = A.audio();
+        if (!ac) return Promise.resolve(false);
+        let p = null;
+        try { p = ac.resume(); } catch (e) { /* nada */ }
+        try {
+          const o = ac.createOscillator(), g = ac.createGain();
+          g.gain.value = 0.0001;
+          o.connect(g); g.connect(ac.destination);
+          o.start(); o.stop(ac.currentTime + 0.05);
+        } catch (e) { /* nada */ }
+        return Promise.resolve(p).catch(() => {}).then(() => { A.syncSound(); return A.soundOn(); });
+      };
+      // Sirena de dos tonos alternados, ~1,5 s, ganancia alta.
+      A.siren = function () {
+        const ac = A.ac;
+        if (!ac || ac.state !== "running") return;
+        try {
+          const t0 = ac.currentTime + 0.02, dur = 1.5, step = 0.25;
+          const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+          o.type = "square"; o2.type = "sawtooth";
+          for (let t = 0, i = 0; t < dur; t += step, i++) {
+            const f = i % 2 ? 660 : 990;
+            o.frequency.setValueAtTime(f, t0 + t);
+            o2.frequency.setValueAtTime(f * 1.005, t0 + t);
+          }
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.03);
+          g.gain.setValueAtTime(0.9, t0 + dur - 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); o2.connect(g); g.connect(ac.destination);
+          o.start(t0); o2.start(t0); o.stop(t0 + dur + 0.02); o2.stop(t0 + dur + 0.02);
+        } catch (e) { /* sin sonido */ }
+      };
+      A.buzz = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* nada */ } };
+      // Primer toque, click o tecla en cualquier parte: desbloquea el audio.
+      A.prime = function () {
+        if (A.soundOn()) return;
+        A.unlockAudio().then((on) => { if (on && A._alarmT) A.siren(); });
+      };
+      ["pointerdown", "touchstart", "click", "keydown"].forEach((t) => document.addEventListener(t, A.prime, { capture: true, passive: true }));
+      // Refleja el estado del sonido en el botón de Pedidos y en la alerta.
+      A.syncSound = function () {
+        const on = A.soundOn(), b = HP.$("a-sound"), h = HP.$("x-alarm-hint");
+        if (b) { b.textContent = on ? "🔊 Sonido activado ✓" : "🔊 Activar sonido de pedidos"; b.classList.toggle("x-sound-on", on); b.setAttribute("aria-pressed", String(on)); }
+        if (h) h.hidden = on;
+      };
+      A.soundBar = function () {
+        const on = A.soundOn(), np = "Notification" in window && Notification.permission === "default";
+        return '<div class="x-adm-row x-sound-row">' +
+          A.btn(on ? "🔊 Sonido activado ✓" : "🔊 Activar sonido de pedidos", "soundtest", ' id="a-sound" aria-pressed="' + on + '"', on ? "x-sound-on" : "") +
+          A.btn("Probar alarma", "testalarm") +
+          (np ? A.btn("Permitir notificaciones", "notifperm") : "") + "</div>";
+      };
+
+      // Pedidos sin ver, acumulados en una sola alerta.
+      A.pending = [];
+      A.notes = [];
+      A.money = (o) => (o.total !== null && o.total !== undefined ? HP.fmt(o.total) : "a confirmar");
+      // Link de Google Maps guardado en la dirección del pedido.
+      A.mapUrl = (addr) => { const m = String(addr || "").match(/https:\/\/www\.google\.com\/maps\?q=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/); return m ? m[0] : ""; };
+      // wa.me con los datos de Mercado Pago listos para mandar.
+      A.payLink = function (o) {
+        const tel = A.waPhone(o.customer_phone), p = HP.pcfg();
+        if (!tel || (!p.alias && !p.cvu && !p.link)) return "";
+        const n = String(o.customer_name || "").trim().split(/\s+/)[0] || "";
+        const brand = HP.site.brand.name || "HAY PREVIA!!";
+        const total = o.total !== null && o.total !== undefined ? HP.fmt(o.total) : "a confirmar";
+        const via = [p.alias ? "Alias: " + p.alias : "", p.cvu ? "CVU: " + p.cvu : "", p.holder ? "Titular: " + p.holder : ""].filter(Boolean).join(" / ");
+        const msg = "¡Hola" + (n ? " " + n : "") + "! Gracias por tu pedido #" + o.id + " en " + brand + " 🍹 Total: " + total + "." +
+          (via ? " Podés transferir a " + via + (p.link ? ", o desde este link: " + p.link : "") + "." : p.link ? " Podés pagar desde este link: " + p.link + "." : "") +
+          " Mandanos el comprobante por acá y lo preparamos 🙌";
+        return "https://wa.me/" + tel + "?text=" + encodeURIComponent(msg);
+      };
+      A.drawAlarm = function () {
+        let ov = HP.$("x-alarm");
+        if (!ov) {
+          ov = document.createElement("div");
+          ov.id = "x-alarm"; ov.className = "x-alarm";
+          ov.setAttribute("role", "alertdialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "x-alarm-title");
+          ov.addEventListener("click", (ev) => { if (ev.target.closest("#x-alarm-ok")) A.ack(); });
+          ov.addEventListener("keydown", (ev) => { if (ev.key === "Escape") ev.preventDefault(); });
+          document.body.appendChild(ov);
+        }
+        const esc = HP.esc, n = A.pending.length;
+        ov.innerHTML = '<p class="x-alarm__title" id="x-alarm-title">🔔 ¡PEDIDO NUEVO!</p>' +
+          (n > 1 ? '<p class="x-alarm__count">' + n + " pedidos sin ver</p>" : "") +
+          '<p class="x-alarm__hint" id="x-alarm-hint"' + (A.soundOn() ? " hidden" : "") + ">Tocá para activar el sonido</p>" +
+          '<div class="x-alarm__list">' + A.pending.slice().reverse().map((o) => {
+            const items = Array.isArray(o.items) ? o.items : [];
+            return '<div class="x-alarm__order"><p class="x-alarm__fig">#' + esc(o.id) + " — " + esc(A.money(o)) + "</p>" +
+              '<p class="x-alarm__name">' + esc(o.customer_name || "Sin nombre") + "</p>" +
+              (items.length ? '<ul class="x-alarm__items">' + items.slice(0, 4).map((it) => "<li>" + esc(it.qty) + "x " + esc(it.name || it.kit_id) + "</li>").join("") +
+                (items.length > 4 ? "<li>+" + (items.length - 4) + " más</li>" : "") + "</ul>" : "") + "</div>";
+          }).join("") + "</div>" +
+          '<button type="button" class="x-alarm__ok" id="x-alarm-ok">VISTO ✓</button>';
+        try { HP.$("x-alarm-ok").focus({ preventScroll: true }); } catch (e) { /* nada */ }
+      };
+      A.alarmStart = function () {
+        if (A._alarmT) return;
+        const tick = () => { A.siren(); A.buzz([500, 200, 500, 200, 300]); };
+        tick();
+        A._alarmT = setInterval(tick, 3000);
+        if (!A._title) A._title = document.title;
+        let flip = false;
+        clearInterval(A._titleT);
+        A._titleT = setInterval(() => { flip = !flip; document.title = flip ? "🔔 PEDIDO NUEVO" : A._title; }, 800);
+        document.title = "🔔 PEDIDO NUEVO";
+      };
+      A.ack = function () {
+        A.pending = [];
+        clearInterval(A._alarmT); A._alarmT = null;
+        clearInterval(A._titleT); A._titleT = null;
+        if (A._title) { document.title = A._title; A._title = null; }
+        A.buzz(0);
+        A.notes.forEach((n) => { try { n.close(); } catch (e) { /* nada */ } });
+        A.notes = [];
+        const ov = HP.$("x-alarm");
+        if (ov) ov.remove();
+      };
+      A.sysNotify = function (o) {
+        try {
+          if (!("Notification" in window) || Notification.permission !== "granted") return;
+          const title = "🔔 Pedido nuevo #" + o.id, body = A.money(o) + " · " + (o.customer_name || "Sin nombre");
+          let n;
+          try { n = new Notification(title, { body, tag: "pedido", renotify: true, requireInteraction: true, vibrate: [500, 200, 500] }); }
+          catch (e) { n = new Notification(title, { body, tag: "pedido", requireInteraction: true }); }
+          n.onclick = () => { try { window.focus(); } catch (e) { /* nada */ } };
+          A.notes.push(n);
+        } catch (e) { /* bloqueada en el iframe */ }
+      };
+      A.alertNew = function (o) {
+        if (!A.pending.some((x) => String(x.id) === String(o.id))) A.pending.push(o);
+        A.drawAlarm();
+        A.alarmStart();
+        A.sysNotify(o);
+      };
+      // Mantiene la pantalla prendida mientras el admin mira Pedidos.
+      A.wake = function () {
+        const want = A.authed && A.el && !A.el.hidden && A.tab === "pedidos" && document.visibilityState === "visible";
+        if (want && !A._wl && !A._wlBusy && navigator.wakeLock && navigator.wakeLock.request) {
+          A._wlBusy = true;
+          Promise.resolve()
+            .then(() => navigator.wakeLock.request("screen"))
+            .then((l) => { A._wl = l; l.addEventListener("release", () => { if (A._wl === l) A._wl = null; }); })
+            .catch(() => {})
+            .then(() => { A._wlBusy = false; if (A._wl && !(A.authed && !A.el.hidden && A.tab === "pedidos")) A.wake(); });
+        } else if (!want && A._wl) {
+          const l = A._wl; A._wl = null;
+          Promise.resolve().then(() => l.release()).catch(() => {});
+        }
+      };
+      document.addEventListener("visibilitychange", () => A.wake());
+      A.gotOrder = function (o) {
+        if (!o || o.id === undefined || o.archived === true) return;
+        if (!A.seen) A.seen = {};
+        if (A.seen[o.id]) return;
+        A.seen[o.id] = true;
+        A.fresh[o.id] = true;
+        if (A.activeCount !== null) A.activeCount++;
+        if (A.orders && A.orders.list && !(A.history && !A.noArchive) && !A.findOrder(o.id)) A.orders.list.unshift(o);
+        A.alertNew(o);
+        A.redraw();
+      };
+      // Redibuja la lista solo en Pedidos; en otra pestaña, solo el contador.
+      A.redraw = function () {
+        if (!A.authed) return;
+        if (A.tab === "pedidos") { A.draw(); return; }
+        const t = HP.$("a-tabs").querySelector('[data-tab="pedidos"]');
+        if (t) t.textContent = "Pedidos" + (A.activeCount !== null ? " (" + A.activeCount + ")" : "");
+      };
+      A.poll = function () {
+        if (!A.authed || A.el.hidden || A._polling) return;
+        A._polling = true;
+        A.fetchOrders(false)
+          .then((res) => {
+            if (res.error) return;
+            const list = res.data || [];
+            const first = !A.seen;
+            if (first) { A.markSeen(list); A.activeCount = list.length; A.redraw(); return; }
+            list.slice().reverse().forEach(A.gotOrder);
+          })
+          .catch(() => {})
+          .then(() => { A._polling = false; });
+      };
+      A.startPoll = function () {
+        if (A._pollT) return;
+        A.poll();
+        A._pollT = setInterval(A.poll, 30000);
+      };
+      A.watch = function () {
+        A.unwatch();
+        try {
+          if ("Notification" in window && Notification.permission === "default") Promise.resolve(Notification.requestPermission()).catch(() => {});
+        } catch (e) { /* nada */ }
+        if (!A.seen) A.poll(); // línea de base y contador
+        let ok = false;
+        try {
+          A.rt = HP.sb.channel("orders")
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (p) => A.gotOrder(p && p.new))
+            .subscribe((s) => {
+              if (s === "SUBSCRIBED") { ok = true; if (A._pollT) { clearInterval(A._pollT); A._pollT = null; } }
+              else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") { ok = false; if (A.authed) A.startPoll(); }
+            });
+        } catch (e) { A.rt = null; }
+        A._rtT = setTimeout(() => { if (!ok && A.authed) A.startPoll(); }, 10000);
+      };
+      A.unwatch = function () {
+        clearTimeout(A._rtT);
+        clearInterval(A._pollT); A._pollT = null;
+        if (A.rt) { try { HP.sb.removeChannel(A.rt); } catch (e) { /* nada */ } A.rt = null; }
+      };
+
+      A.kitCard = function (k, i, cats) {
+        const p = "kits." + i + ".", s = HP.recipeCap(k, HP.stock);
+        const I = HP.site.insumos || [], R = Array.isArray(k.recipe) ? k.recipe : [];
+        const opts = (v) => (I.some((x) => x.id === v) ? [] : [[v || "", v ? v + " (no está en Insumos)" : "Elegí un insumo"]])
+          .concat(I.map((x) => [x.id, x.name || x.id]));
+        const recipe = '<div class="x-adm-card"><h3>Receta</h3><p class="x-adm-note">Lo que descuenta cada unidad del kit.' +
+          (R.length ? "" : " Sin receta, el kit no tiene control de stock.") + "</p>" +
+          R.map((l, j) => '<div class="x-adm-row">' +
+            A.f("Insumo", p + "recipe." + j + ".insumo", { type: "select", options: opts(l.insumo) }) +
+            A.f("Cantidad", p + "recipe." + j + ".qty", { type: "num", ph: "1" }) +
+            A.btn("Quitar", "del", ' data-p="' + p + 'recipe" data-i="' + j + '" data-what="esta línea de la receta"', "x-ibtn--danger") + "</div>").join("") +
+          A.btn("+ Insumo", "addline", ' data-p="' + p + 'recipe"') + "</div>";
+        return '<div class="x-adm-card' + (k.active === false ? " is-off" : "") + '"><div class="x-adm-row">' +
+          (k.images && k.images[0] ? '<img src="' + esc(HP.img(k.images[0])) + '" alt="" width="44" height="44" style="object-fit:cover;border-radius:var(--r-s)" />' : "") +
+          '<p class="x-adm-row__grow">' + esc(k.name || "Kit sin nombre") + "<small>" + (HP.hasPrice(k) ? HP.fmt(k.price) : "Consultá precio") + " · " +
+          (s === Infinity ? "Sin control" : s === 0 ? "SIN STOCK" : "Alcanza para " + s) + "</small></p>" + A.chk("Activo", p + "active") + "</div>" +
+          '<div class="x-adm-row">' + A.moves("kits", i, HP.site.kits.length, k.name || "kit") + "</div>" +
+          "<details><summary>Editar kit</summary>" +
+          A.f("Nombre en la tarjeta", p + "name") + A.f("Nombre en el pedido", p + "fullName") + A.f("Descripción", p + "desc", { type: "textarea" }) +
+          A.f("Precio ($)", p + "price", { type: "num", ph: "Consultá precio" }) + recipe +
+          A.f("Categoría", p + "category", { type: "select", options: cats }) + A.images(p + "images") + "</details></div>";
+      };
+
+      /* ---------- Dibujo del panel ---------- */
+      A.draw = function () {
+        const open = [].map.call(A.body.querySelectorAll("details"), (d) => d.open);
+        const y = window.scrollY;
+        A.uid = 0;
+        HP.$("a-tabs").innerHTML = A.TABS.map(([id, label]) =>
+          '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (id === A.tab) + '">' + label +
+          (id === "pedidos" && A.activeCount !== null ? " (" + A.activeCount + ")" : "") + "</button>").join("");
+        A.body.innerHTML = A.views[A.tab]();
+        A.body.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
+        window.scrollTo(0, y);
+        A.wake();
+        A.attachOriginMap();
+      };
+      /* ---------- Mini mapa del origen de envíos ---------- */
+      A.omap = null;
+      A.attachOriginMap = function () {
+        const slot = HP.$("a-omap-slot");
+        if (!slot) return;
+        const o = HP.dcfg().origin;
+        if (!A.omap) {
+          A.omap = HP.makeMap({ lat: o.lat, lng: o.lng }, 16, true);
+          A.omap.onMove = (c) => {
+            if (A._oprog) return;
+            const cur = HP.dcfg().origin;
+            if (HP.hav(cur, c) < 0.001) return;
+            const r6 = (n) => Math.round(n * 1e6) / 1e6;
+            HP.site.delivery.origin = { lat: r6(c.lat), lng: r6(c.lng) };
+            const la = A.body.querySelector('[data-k="delivery.origin.lat"]'), ln = A.body.querySelector('[data-k="delivery.origin.lng"]');
+            if (la) la.value = HP.site.delivery.origin.lat;
+            if (ln) ln.value = HP.site.delivery.origin.lng;
+            A.touch();
+          };
+          A.oaddr = document.createElement("p");
+          A.oaddr.className = "x-adm-note";
+          A.oaddr.setAttribute("aria-live", "polite");
+          const prevMove = A.omap.onMove;
+          A.omap.onMove = (c) => { prevMove(c); A.ogeo(c.lat, c.lng); };
+        }
+        slot.appendChild(A.omap.wrap);
+        slot.appendChild(A.oaddr);
+        HP.initMap(A.omap);
+        HP.mapFix(A.omap);
+        A.omapTo(o.lat, o.lng);
+        A.ogeo(o.lat, o.lng);
+      };
+      /* Dirección del pin (reverse geocode Esri, debounce 500 ms). */
+      A.ogeo = function (lat, lng) {
+        clearTimeout(A._ogeoT);
+        A._ogeoT = setTimeout(() => {
+          const seq = (A._ogeoN = (A._ogeoN || 0) + 1);
+          const url = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location=" +
+            encodeURIComponent(lng + "," + lat) + "&f=json&langCode=es";
+          fetch(url).then((r) => r.json()).then((j) => {
+            if (seq !== A._ogeoN || !A.oaddr) return;
+            const a = (j && j.address) || {};
+            const parts = [a.ShortLabel, a.District].filter((s) => s);
+            A.oaddr.textContent = parts.length ? "📍 Origen: " + parts.join(", ") : "📍 Origen: dirección no encontrada";
+          }).catch(() => { if (seq === A._ogeoN && A.oaddr) A.oaddr.textContent = "📍 Origen: no pudimos obtener la dirección"; });
+        }, 500);
+      };
+      A.omapTo = function (lat, lng) {
+        const m = A.omap && A.omap.map;
+        if (!m) return;
+        if (HP.hav(m.getCenter(), { lat, lng }) < 0.001) return;
+        A._oprog = true;
+        try { m.setView([lat, lng], m.getZoom(), { animate: false }); } finally { A._oprog = false; }
+      };
+      A.status = function (msg, kind) {
+        const s = HP.$("a-status");
+        s.textContent = msg || "";
+        s.className = "x-adm-note" + (kind ? " is-" + kind : "");
+      };
+
+      // Marca que hay cambios sin guardar.
+      A.touch = function () {
+        HP.dirty = true;
+        clearTimeout(A._t);
+        A._t = setTimeout(() => {
+          HP.render();
+          A.status("Cambios sin guardar.");
+        }, 150);
+      };
+
+      A.body.addEventListener("input", (ev) => {
+        const el = ev.target, path = el.dataset && el.dataset.k;
+        if (el.dataset && el.dataset.ins) { // cantidad de un insumo
+          const v = el.value.trim();
+          if (v === "") delete HP.stock[el.dataset.ins];
+          else {
+            const n = Math.floor(Number(v));
+            if (isNaN(n)) return;
+            HP.stock[el.dataset.ins] = Math.max(0, n);
+          }
+          A.touch();
+          return;
+        }
+        if (!path || el.type === "checkbox" || el.tagName === "SELECT") return;
+        let v = el.value;
+        if (el.dataset.t === "num") v = v === "" ? null : Math.max(0, Number(v));
+        if (el.dataset.t === "num" && v !== null && isNaN(v)) return;
+        if (el.dataset.t === "dec" || el.dataset.t === "km") {
+          v = v === "" ? null : Number(v);
+          if (v !== null && isNaN(v)) return;
+          if (el.dataset.t === "km" && v !== null) v = Math.max(0, v);
+        }
+        A.set(path, v);
+        A.touch();
+        if (path.indexOf("delivery.origin.") === 0) { const o = HP.dcfg().origin; A.omapTo(o.lat, o.lng); }
+      });
+      A.body.addEventListener("change", (ev) => {
+        const el = ev.target;
+        if (el.dataset.up) { A.upload(el); return; }
+        if (el.dataset.order) { A.setOrderStatus(el); return; }
+        const path = el.dataset.k;
+        if (!path || (el.type !== "checkbox" && el.tagName !== "SELECT")) return;
+        A.set(path, el.type === "checkbox" ? el.checked : el.value);
+        A.touch();
+        A.draw();
+      });
+
+      /* ---------- Acciones de listas ---------- */
+      A.slug = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+      A.newId = (base) => String(base || "item").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) + "-" + Date.now().toString(36).slice(-4);
+      // Confirmación en dos toques (el iframe no permite confirm/prompt/alert).
+      A.arm = function (b) {
+        if (b.dataset.armed === "1") {
+          clearTimeout(b._armT);
+          b.dataset.armed = "";
+          b.classList.remove("is-armed");
+          if (b._armHtml != null) b.innerHTML = b._armHtml;
+          return true;
+        }
+        b._armHtml = b.innerHTML;
+        b.dataset.armed = "1";
+        b.classList.add("is-armed");
+        b.textContent = b.closest(".x-thumb") ? "¿Borrar?" : "¿Seguro? Tocá de nuevo";
+        b._armT = setTimeout(() => {
+          b.dataset.armed = "";
+          b.classList.remove("is-armed");
+          b.innerHTML = b._armHtml;
+        }, 4000);
+        return false;
+      };
+      A.acts = {
+        up(b) { const a = A.get(b.dataset.p), i = +b.dataset.i; if (i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]]; },
+        down(b) { const a = A.get(b.dataset.p), i = +b.dataset.i; if (i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]]; },
+        del(b) {
+          const a = A.get(b.dataset.p), i = +b.dataset.i;
+          if (b.dataset.p === "categories" && HP.site.kits.some((k) => k.category === a[i].id)) {
+            A.status("Primero mové o borrá los kits de esa categoría.", "bad");
+            return false;
+          }
+          if (!A.arm(b)) return false;
+          a.splice(i, 1);
+        },
+        clearimg(b) {
+          if (!A.arm(b)) return false;
+          A.set(b.dataset.p, "");
+        },
+        additem(b) {
+          const a = A.get(b.dataset.p);
+          a.push(b.dataset.kind === "perk" ? { icon: "⭐", title: "Nuevo beneficio", text: "" } : { eyebrow: "", title: "Nuevo paso", text: "" });
+        },
+        addsec() {
+          const t = HP.$("a-newsec").value;
+          if (t === "order" && HP.site.sections.some((s) => s.type === "order")) { A.status("Ya hay una sección de pedido.", "bad"); return false; }
+          const s = { id: A.newId(t), type: t, enabled: true, nav: "", eyebrow: "", title: "Nueva sección", sub: "" };
+          if (t === "text") s.body = "Escribí el texto acá.";
+          if (t === "kits") { s.category = (HP.site.categories[0] || {}).id || ""; s.nav = "Kits"; }
+          if (t === "steps") s.items = [{ eyebrow: "", title: "Primer paso", text: "" }];
+          if (t === "perks") s.items = [{ icon: "⭐", title: "Nuevo beneficio", text: "" }];
+          if (t === "hero") Object.assign(s, { title: "Nueva portada", lede: "", meta: "", ctaText: "", ctaLink: "", cta2Text: "", cta2Link: "", image: "" });
+          if (t === "order") Object.assign(s, { nav: "Pedido", title: "Armalo y mandalo por WhatsApp" });
+          HP.site.sections.push(s);
+        },
+        addcat() {
+          const inp = HP.$("a-newcat"), name = inp ? inp.value.trim() : "";
+          if (!name) { A.status("Escribí el nombre de la categoría.", "bad"); if (inp) inp.focus(); return false; }
+          HP.site.categories.push({ id: A.newId(name), name });
+        },
+        addkit() {
+          const cat = HP.$("a-newkit").value;
+          HP.site.kits.push({ id: A.newId("kit"), category: cat, name: "Kit nuevo", fullName: "", desc: "", price: null, active: true, images: [], recipe: [] });
+        },
+        addsnack() { HP.site.snacks.push({ name: "Snack nuevo", active: true, insumo: "" }); },
+        addline(b) {
+          if (!Array.isArray(A.get(b.dataset.p))) A.set(b.dataset.p, []);
+          A.get(b.dataset.p).push({ insumo: ((HP.site.insumos || [])[0] || {}).id || "", qty: 1 });
+        },
+        insq(b) {
+          const id = b.dataset.id;
+          if (b.dataset.d === "zero") HP.stock[id] = 0;
+          else HP.stock[id] = Math.max(0, (HP.has(HP.stock, id) ? HP.stock[id] : 0) + Number(b.dataset.d));
+        },
+        addins() {
+          const name = HP.$("a-newins").value.trim();
+          if (!name) { A.status("Escribí el nombre del insumo.", "bad"); return false; }
+          if (!HP.site.insumos) HP.site.insumos = [];
+          const base = A.slug(name) || "insumo";
+          let id = base, n = 2;
+          while (HP.site.insumos.some((x) => x.id === id)) id = base + "-" + n++;
+          HP.site.insumos.push({ id, name });
+          HP.stock[id] = 0;
+        },
+        delins(b) {
+          const I = HP.site.insumos, x = I[+b.dataset.i];
+          if (!x) return false;
+          const kits = HP.site.kits.filter((k) => (k.recipe || []).some((l) => l && l.insumo === x.id)).length;
+          const snacks = HP.site.snacks.filter((s) => s && s.insumo === x.id).length;
+          const used = kits || snacks ? " Se saca de " + kits + " receta" + (kits === 1 ? "" : "s") + " y " + snacks + " snack" + (snacks === 1 ? "" : "s") + "." : "";
+          if (!A.arm(b)) { if (used) A.status("Si lo borrás:" + used); return false; }
+          I.splice(+b.dataset.i, 1);
+          delete HP.stock[x.id];
+          HP.site.kits.forEach((k) => { k.recipe = (k.recipe || []).filter((l) => l && l.insumo !== x.id); });
+          HP.site.snacks.forEach((s) => { if (s && s.insumo === x.id) s.insumo = ""; });
+        },
+        reloadins() {
+          if (!HP.sb) { A.status("Sin conexión con Supabase.", "bad"); return false; }
+          A.status("Recargando cantidades…");
+          HP.remoteInsumos = true;
+          HP.loadInsumos().then(() => {
+            HP.render();
+            A.draw();
+            A.status(HP.stockLoaded ? "Cantidades al día ✔" : "No se pudieron leer las cantidades.", HP.stockLoaded ? "ok" : "bad");
+          });
+          return false;
+        },
+        imgurl(b) {
+          const inp = HP.$(b.dataset.src), url = inp.value.trim();
+          if (!/^https?:\/\//.test(url)) { A.status("Pegá un link que empiece con https://", "bad"); return false; }
+          A.addImage(b.dataset.p, url, b.hasAttribute("data-single"));
+        },
+        reloadorders() { A.orders = null; A.draw(); return false; },
+        originhere(b) {
+          let done = false, timer = 0;
+          const fail = () => { if (done) return; done = true; clearTimeout(timer); A.geoFailed = true; A.draw(); };
+          if (!navigator.geolocation) { fail(); return false; }
+          b.disabled = true;
+          b.textContent = "Buscando tu ubicación…";
+          timer = setTimeout(fail, 8000);
+          try {
+            navigator.geolocation.getCurrentPosition((p) => {
+              if (done) return; done = true; clearTimeout(timer);
+              const r6 = (n) => Math.round(n * 1e6) / 1e6;
+              HP.site.delivery.origin = { lat: r6(p.coords.latitude), lng: r6(p.coords.longitude) };
+              A.touch();
+              A.draw();
+            }, fail, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+          } catch (e) { fail(); }
+          return false;
+        },
+        togglehist() { A.history = !A.history; A.orders = null; window.scrollTo(0, 0); A.draw(); return false; },
+        archive(b) { if (A.arm(b)) A.setArchived(b.dataset.id, true); return false; },
+        unarchive(b) { A.setArchived(b.dataset.id, false); return false; },
+        soundtest() {
+          A.unlockAudio().then((on) => {
+            if (on) A.siren();
+            else A.status("El navegador no dejó activar el sonido. Tocá de nuevo.", "bad");
+          });
+          return false;
+        },
+        testalarm() {
+          A.unlockAudio();
+          A.alertNew({ id: "0 (prueba)", total: 15000, customer_name: "Cliente de prueba",
+            items: [{ qty: 1, name: "Fernacho 1,5" }, { qty: 2, name: "Bomba Mix" }] });
+          return false;
+        },
+        notifperm() {
+          try {
+            Promise.resolve(Notification.requestPermission()).catch(() => {}).then(() => { if (A.tab === "pedidos") A.draw(); });
+          } catch (e) { /* bloqueado en el iframe */ }
+          return false;
+        }
+      };
+      A.body.addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-a]");
+        if (!b || b.disabled || !A.acts[b.dataset.a]) return;
+        if (A.acts[b.dataset.a](b) === false) return;
+        A.touch();
+        A.draw();
+      });
+      // Foto única: pegar un link la reemplaza directamente.
+      A.body.addEventListener("paste", (ev) => {
+        const el = ev.target;
+        if (!el || el.type !== "url" || !el.id) return;
+        const b = A.body.querySelector('[data-a="imgurl"][data-src="' + el.id + '"][data-single]');
+        if (!b) return;
+        setTimeout(() => {
+          if (!/^https?:\/\//.test(el.value.trim())) return;
+          if (A.acts.imgurl(b) === false) return;
+          A.touch();
+          A.draw();
+          A.status("Foto reemplazada. Acordate de guardar.", "ok");
+        }, 0);
+      });
+      HP.$("a-tabs").addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-tab]");
+        if (!b) return;
+        A.tab = b.dataset.tab;
+        if (A.tab === "pedidos") A.orders = null;
+        window.scrollTo(0, 0);
+        A.draw();
+      });
+
+      /* ---------- Fotos: se suben al bucket «fotos» de Supabase ---------- */
+      A.addImage = function (path, src, single) {
+        if (single) A.set(path, src);
+        else { if (!Array.isArray(A.get(path))) A.set(path, []); A.get(path).push(src); }
+      };
+      A.upload = function (input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!HP.sb) { A.status("Sin conexión con Supabase: pegá un link de imagen.", "bad"); return; }
+        A.status("Subiendo foto…");
+        const clean = String(file.name || "foto").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "-");
+        const path = `${Date.now()}-${clean}`;
+        Promise.resolve()
+          .then(() => HP.sb.storage.from("fotos").upload(path, file, { contentType: file.type || undefined, upsert: false }))
+          .then((res) => {
+            if (res.error) throw res.error;
+            const src = HP.photoUrl(path);
+            const urlField = input.dataset.url && HP.$(input.dataset.url);
+            if (urlField) urlField.value = src;
+            A.addImage(input.dataset.up, src, input.hasAttribute("data-single"));
+            A.touch();
+            A.draw();
+            A.status("Foto subida. Acordate de guardar.", "ok");
+          })
+          .catch((e) => A.status("No se pudo subir la foto: " + ((e && e.message) || "error"), "bad"));
+      };
+
+      /* ---------- Guardar, exportar, importar, restaurar ---------- */
+      HP.$("a-save").addEventListener("click", () => {
+        clearTimeout(A._t);
+        HP.render();
+        if (!HP.sb) { A.status("Sin conexión con Supabase.", "bad"); return; }
+        if (HP.remoteInsumos && !HP.stockLoaded) { A.status("No se pudieron leer las cantidades de insumos: tocá «Recargar cantidades» en Insumos antes de guardar.", "bad"); return; }
+        A.status("Guardando…");
+        const data = HP.clone(HP.site);
+        data.insumos = (data.insumos || []).filter((x) => x && x.id).map((x) => ({ id: x.id, name: String(x.name || x.id).trim() || x.id }));
+        data.kits.forEach((k) => {
+          delete k.stock;
+          k.recipe = (Array.isArray(k.recipe) ? k.recipe : [])
+            .filter((l) => l && l.insumo && Number(l.qty) > 0)
+            .map((l) => ({ insumo: l.insumo, qty: Math.floor(Number(l.qty)) }));
+        });
+        data.snacks.forEach((s) => { if (s && !s.insumo) delete s.insumo; });
+        data.delivery = HP.normDelivery(data.delivery, data.delivery_fee);
+        data.delivery_fee = data.delivery.fee; // compatibilidad
+        data.hours = HP.normHours(data.hours);
+        data.payment = HP.normPay(data.payment);
+        Object.keys(data.payment).forEach((k) => { data.payment[k] = String(data.payment[k] || "").trim(); });
+        HP.site.delivery = HP.clone(data.delivery);
+        HP.site.delivery_fee = data.delivery_fee;
+        HP.site.hours = HP.clone(data.hours);
+        const ids = data.insumos.map((x) => x.id);
+        const now = new Date().toISOString();
+        const rows = data.insumos.map((x) => ({ id: x.id, name: x.name, qty: HP.has(HP.stock, x.id) ? HP.stock[x.id] : 0, updated_at: now }));
+        Promise.resolve()
+          .then(() => HP.sb.from("site_config").upsert({ id: 1, data, updated_at: now }))
+          .then((res) => {
+            if (res.error) throw res.error;
+            return rows.length ? HP.sb.from("insumos").upsert(rows, { onConflict: "id" }) : { error: null };
+          })
+          .then((res) => {
+            if (res.error) throw res.error;
+            return HP.sb.from("insumos").select("id");
+          })
+          .then((res) => {
+            if (res.error) throw res.error;
+            const gone = (res.data || []).map((r) => r.id).filter((id) => ids.indexOf(id) < 0);
+            return gone.length ? HP.sb.from("insumos").delete().in("id", gone) : { error: null };
+          })
+          .then((res) => {
+            if (res.error) throw res.error;
+            const s = {};
+            rows.forEach((r) => { s[r.id] = r.qty; });
+            HP.stock = s;
+            HP.stockLoaded = true;
+            HP.remoteInsumos = true;
+            HP.dirty = false;
+            HP.render();
+            A.draw();
+            A.status("Guardado ✔ — ya lo ve todo el mundo", "ok");
+          })
+          .catch((e) => A.status("No se pudo guardar: " + ((e && e.message) || "error"), "bad"));
+      });
+      HP.$("a-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(HP.site, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "hay-previa-sitio.json";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        A.status("JSON exportado.", "ok");
+      });
+      HP.$("a-import").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        file.text().then((txt) => {
+          HP.site = HP.normalize(JSON.parse(txt));
+          A.touch();
+          A.draw();
+          A.status("JSON importado. Revisalo y guardá.", "ok");
+        }).catch(() => A.status("Ese archivo no es un JSON válido.", "bad"))
+          .finally(() => { ev.target.value = ""; });
+      });
+      HP.$("a-reset").addEventListener("click", () => {
+        if (!A.arm(HP.$("a-reset"))) { A.status("Volver a los datos originales: se pierden los cambios sin exportar.", "bad"); return; }
+        HP.site = HP.normalize(HP.DEFAULT);
+        A.touch();
+        A.draw();
+        A.status("Datos originales restaurados. Tocá Guardar para publicarlos.", "ok");
+      });
+
+      /* ---------- Entrar y salir ---------- */
+      A.authed = false;
+      A.unlock = function () {
+        A.authed = true;
+        HP.$("a-login").hidden = true;
+        ["a-tabs", "a-body", "a-foot"].forEach((id) => { HP.$(id).hidden = false; });
+        A.draw();
+        A.status("Conectado a Supabase.");
+        A.watch();
+      };
+      HP.onRemote = () => { if (A.authed) A.draw(); };
+      function doLogin() {
+        const email = HP.$("a-email").value.trim(), p = HP.$("a-pass").value, err = HP.$("a-login-err");
+        err.textContent = "";
+        if (typeof window.supabase === "undefined") { err.textContent = "No cargó Supabase (revisá la conexión y recargá)"; return; }
+        if (!HP.sb) { err.textContent = "No hay conexión con Supabase. Recargá la página."; return; }
+        if (!email || !p) { err.textContent = "Completá email y contraseña."; return; }
+        err.textContent = "Verificando…";
+        Promise.resolve()
+          .then(() => HP.sb.auth.signInWithPassword({ email, password: p }))
+          .then((res) => {
+            if (res && res.error) {
+              const m = String(res.error.message || "");
+              err.textContent = m.includes("Invalid login credentials") ? "Email o contraseña incorrectos" : "Error: " + m;
+              return;
+            }
+            if (!res || !res.data || !res.data.session) { err.textContent = "Email o contraseña incorrectos"; return; }
+            err.textContent = "";
+            HP.$("a-pass").value = "";
+            // Segundo paso: código del autenticador (TOTP).
+            return A.startMfa();
+          })
+          .catch((e) => { err.textContent = "No hay conexión con Supabase: " + (e && e.message); });
+      }
+
+      /* ---------- Segundo paso: autenticador (Supabase MFA, TOTP) ---------- */
+      A.mfaFactorId = null;
+      A.mfaBusy = false;
+      A.showMfa = function (setup) {
+        HP.$("a-login").hidden = true;
+        HP.$("a-mfa").hidden = false;
+        HP.$("a-mfa-title").textContent = setup ? "Configurá tu autenticador" : "Código del autenticador";
+        HP.$("a-mfa-setup").hidden = !setup;
+        HP.$("a-mfa-hint").textContent = setup
+          ? "Después escribí el código de 6 dígitos que te muestra la app."
+          : "Abrí tu app de autenticación y escribí el código de 6 dígitos.";
+        HP.$("a-code").value = "";
+        HP.$("a-mfa-err").textContent = "";
+        setTimeout(() => HP.$("a-code").focus(), 50);
+      };
+      A.backToLogin = function (msg) {
+        A.mfaFactorId = null;
+        A.mfaBusy = false;
+        HP.$("a-mfa").hidden = true;
+        HP.$("a-mfa-setup").hidden = true;
+        HP.$("a-mfa-qr").style.backgroundImage = "";
+        HP.$("a-mfa-secret").textContent = "";
+        HP.$("a-code").value = "";
+        HP.$("a-mfa-err").textContent = "";
+        HP.$("a-login").hidden = false;
+        HP.$("a-login-err").textContent = msg || "";
+        setTimeout(() => HP.$("a-email").focus(), 50);
+      };
+      A.startMfa = function () {
+        const err = HP.$("a-login-err");
+        err.textContent = "Preparando el segundo paso…";
+        return Promise.resolve()
+          .then(() => HP.sb.auth.mfa.listFactors())
+          .then((res) => {
+            if (res && res.error) throw res.error;
+            const all = (res.data && res.data.all) || [];
+            const totp = all.filter((f) => f.factor_type === "totp");
+            const verified = totp.find((f) => f.status === "verified");
+            if (verified) {
+              A.mfaFactorId = verified.id;
+              err.textContent = "";
+              A.showMfa(false);
+              return;
+            }
+            // Sin factor verificado: borra intentos viejos sin verificar y enrola uno nuevo.
+            const stale = totp.filter((f) => f.status !== "verified");
+            return stale.reduce((p, f) => p.then(() => HP.sb.auth.mfa.unenroll({ factorId: f.id })).then((r) => { if (r && r.error) throw r.error; }), Promise.resolve())
+              .then(() => HP.sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Hay Previa admin" }))
+              .then((r) => {
+                if (r && r.error) throw r.error;
+                const d = r.data || {};
+                A.mfaFactorId = d.id;
+                let qr = (d.totp && d.totp.qr_code) || "";
+                if (qr && !/^data:/.test(qr)) qr = "data:image/svg+xml;utf-8," + encodeURIComponent(qr);
+                else if (/^data:image\/svg\+xml;utf-?8,</i.test(qr)) qr = "data:image/svg+xml;utf-8," + encodeURIComponent(qr.slice(qr.indexOf(",") + 1));
+                HP.$("a-mfa-qr").style.backgroundImage = qr ? 'url("' + qr.replace(/"/g, "%22") + '")' : "";
+                HP.$("a-mfa-secret").textContent = (d.totp && d.totp.secret) || "";
+                err.textContent = "";
+                A.showMfa(true);
+              });
+          })
+          .catch((e) => {
+            const m = (e && e.message) || String(e);
+            Promise.resolve().then(() => HP.sb.auth.signOut()).catch(() => {});
+            A.backToLogin("Error: " + m);
+          });
+      };
+      A.verifyMfa = function () {
+        if (A.mfaBusy) return;
+        const code = HP.$("a-code").value.replace(/\D/g, ""), err = HP.$("a-mfa-err");
+        if (!A.mfaFactorId) { err.textContent = "Volvé a entrar con tu email y contraseña."; return; }
+        if (code.length !== 6) { err.textContent = "Escribí los 6 dígitos del código."; return; }
+        A.mfaBusy = true;
+        err.textContent = "Verificando…";
+        const factorId = A.mfaFactorId;
+        Promise.resolve()
+          .then(() => HP.sb.auth.mfa.challenge({ factorId }))
+          .then((ch) => {
+            if (ch && ch.error) throw ch.error;
+            // verify guarda en el cliente la sesión nueva (aal2): todo lo que sigue la usa.
+            return HP.sb.auth.mfa.verify({ factorId, challengeId: ch.data.id, code });
+          })
+          .then((res) => {
+            if (res && res.error) throw res.error;
+            const s = res && res.data;
+            if (s && s.access_token && s.refresh_token) {
+              return HP.sb.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token }).then(() => s);
+            }
+            return s;
+          })
+          .then(() => {
+            err.textContent = "";
+            A.mfaBusy = false;
+            A.mfaFactorId = null;
+            HP.$("a-code").value = "";
+            HP.$("a-mfa").hidden = true;
+            HP.$("a-mfa-qr").style.backgroundImage = "";
+            HP.$("a-mfa-secret").textContent = "";
+            // Trae lo publicado (con el stock al día) antes de editar.
+            HP.dirty = false;
+            return HP.loadRemote().then(A.unlock);
+          })
+          .catch((e) => {
+            A.mfaBusy = false;
+            const m = String((e && e.message) || e || "");
+            const c = (e && e.code) || "";
+            const wrong = c === "mfa_verification_failed" || /invalid totp|invalid.*code/i.test(m);
+            err.textContent = wrong ? "Código incorrecto, probá de nuevo" : "Error: " + m;
+            HP.$("a-code").select();
+            HP.$("a-code").focus();
+          });
+      };
+      HP.$("a-verify").addEventListener("click", (ev) => { ev.preventDefault(); A.verifyMfa(); });
+      HP.$("a-code").addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); A.verifyMfa(); }
+      });
+      HP.$("a-code").addEventListener("input", (ev) => {
+        const v = ev.target.value.replace(/\D/g, "").slice(0, 6);
+        if (v !== ev.target.value) ev.target.value = v;
+        if (v.length === 6) A.verifyMfa();
+      });
+      // Abrir en el navegador: copiar el link, o mostrarlo para copiarlo a mano.
+      document.querySelectorAll("[data-copylink]").forEach((b) => {
+        b.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          const box = b.closest(".x-open").querySelector("[data-linkbox]");
+          const url = box.value;
+          const showBox = () => { box.hidden = false; box.focus(); box.select(); b.textContent = "Copialo de acá"; };
+          const done = () => { b.textContent = "Link copiado ✔"; setTimeout(() => { b.textContent = "Copiar link"; }, 3000); };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, showBox);
+            else showBox();
+          } catch (e) { showBox(); }
+        });
+      });
+      document.querySelectorAll("[data-linkbox]").forEach((box) => {
+        box.addEventListener("focus", () => box.select());
+      });
+      HP.$("a-mfa-cancel").addEventListener("click", (ev) => {
+        ev.preventDefault();
+        Promise.resolve()
+          .then(() => HP.sb && HP.sb.auth.signOut())
+          .catch(() => {})
+          .then(() => A.backToLogin(""));
+      });
+      HP.$("a-enter").addEventListener("click", (ev) => { ev.preventDefault(); doLogin(); });
+      ["a-email", "a-pass"].forEach((id) => {
+        HP.$(id).addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") { ev.preventDefault(); doLogin(); }
+        });
+      });
+      HP.$("a-logout").addEventListener("click", () => {
+        Promise.resolve()
+          .then(() => HP.sb && HP.sb.auth.signOut())
+          .catch(() => {})
+          .then(() => {
+            A.authed = false;
+            A.orders = null;
+            A.unwatch();
+            A.seen = null; A.activeCount = null; A.notify = {}; A.fresh = {}; A.history = false;
+            A.ack();
+            A.wake();
+            ["a-tabs", "a-body", "a-foot"].forEach((id) => { HP.$(id).hidden = true; });
+            HP.$("a-login").hidden = false;
+            HP.$("a-login-err").textContent = "";
+            window.scrollTo(0, 0);
+            setTimeout(() => HP.$("a-email").focus(), 50);
+          });
+      });
+      // La pantalla abre directo en el login.
+      setTimeout(() => { try { HP.$("a-email").focus({ preventScroll: true }); } catch (e) { /* nada */ } }, 50);
+    </script>
+  </body>
+</html>
