@@ -1022,9 +1022,9 @@
             (b.ageNote ? '<p class="fineprint">' + e(b.ageNote) + "</p>" : "") +
             "</div></form>" +
             (HP.sb ? '<form class="x-panel x-lookup" id="x-lookup" novalidate><h3>Seguí tu pedido</h3><div class="x-adm-row">' +
-              '<div class="x-field"><label for="lk-id">Número de pedido</label><input id="lk-id" name="lkid" inputmode="numeric" placeholder="Ej.: 128" /></div>' +
-              '<div class="x-field"><label for="lk-ph">Últimos 4 de tu teléfono</label><input id="lk-ph" name="lkph" inputmode="numeric" maxlength="4" placeholder="1234" /></div>' +
-              '<button type="submit" class="x-ibtn">Ver estado</button></div><div class="x-lookup__out" id="lk-out" aria-live="polite"></div></form>' : "") +
+              '<div class="x-field"><label for="lk-id">Número de pedido</label><input id="lk-id" name="lkid" inputmode="numeric" placeholder="Ej.: 128" value="' + e(HP.lk.id) + '" /></div>' +
+              '<div class="x-field"><label for="lk-ph">Últimos 4 de tu teléfono</label><input id="lk-ph" name="lkph" inputmode="numeric" maxlength="4" placeholder="1234" value="' + e(HP.lk.p4) + '" /></div>' +
+              '<button type="submit" class="x-ibtn">Ver estado</button></div><div class="x-lookup__out" id="lk-out" aria-live="polite">' + HP.lk.html + '</div></form>' : "") +
             "</section>"
           );
         }
@@ -1052,6 +1052,7 @@
         } catch (e) { return Promise.resolve(null); }
       };
       HP.track = null; // { id, phone4, status }
+      HP.lk = { id: "", p4: "", html: "" }; // lo del "Seguí tu pedido", para que un re-render no lo borre
       HP.trackHtml = function () {
         const t = HP.track;
         return '<div class="x-track" id="x-track"><h3>¡Listo! Tu pedido es el #' + HP.esc(t.id) + "</h3>" +
@@ -1079,13 +1080,17 @@
       HP.followOrder = function (id, p4) {
         const f = HP.$("x-lookup");
         if (!f) return false;
-        HP.$("lk-id").value = id || "";
-        if (p4) HP.$("lk-ph").value = p4;
+        HP.$("lk-id").value = id || ""; HP.lk.id = id || "";
+        if (p4) { HP.$("lk-ph").value = p4; HP.lk.p4 = p4; }
         f.scrollIntoView({ behavior: "smooth", block: "center" });
         if (id && p4 && p4.length === 4) { if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", { cancelable: true })); }
         else HP.$(id ? "lk-ph" : "lk-id").focus({ preventScroll: true });
         return true;
       };
+      document.addEventListener("input", (ev) => {
+        if (ev.target.id === "lk-id") HP.lk.id = ev.target.value;
+        if (ev.target.id === "lk-ph") HP.lk.p4 = ev.target.value;
+      });
       document.addEventListener("click", (ev) => {
         const b = ev.target.closest && ev.target.closest("#x-follow");
         if (b) HP.followOrder(b.dataset.id, b.dataset.p4);
@@ -1103,10 +1108,12 @@
         if (ev.target.id !== "x-lookup") return;
         ev.preventDefault();
         const id = HP.$("lk-id").value.replace(/\D/g, ""), p4 = HP.$("lk-ph").value.replace(/\D/g, "").slice(-4), out = HP.$("lk-out");
-        if (!id || p4.length !== 4) { out.innerHTML = '<p class="x-error">Completá el número de pedido y los últimos 4 dígitos.</p>'; return; }
-        out.innerHTML = '<p class="x-empty">Buscando…</p>';
+        HP.lk.id = id; HP.lk.p4 = p4;
+        const show = (h) => { HP.lk.html = h; const o = HP.$("lk-out"); if (o) o.innerHTML = h; };
+        if (!id || p4.length !== 4) { show('<p class="x-error">Completá el número de pedido y los últimos 4 dígitos.</p>'); return; }
+        show('<p class="x-empty">Buscando…</p>');
         HP.fetchStatus(id, p4).then((s) => {
-          out.innerHTML = s ? '<p class="x-empty">Pedido #' + HP.esc(id) + "</p>" + HP.statusHtml(s) : '<p class="x-error">No encontramos ese pedido</p>';
+          show(s ? '<p class="x-empty">Pedido #' + HP.esc(id) + "</p>" + HP.statusHtml(s) : '<p class="x-error">No encontramos ese pedido. Revisá el número y los últimos 4 de tu teléfono.</p>');
         });
       });
 
