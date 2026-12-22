@@ -731,7 +731,7 @@
       };
       HP.DEFAULT = HP.clone(SITE);
       /* ---------- Envío por distancia: configuración ---------- */
-      HP.ORIGIN = { lat: -34.780854, lng: -58.189821 }; // Calle 150 3543, Plátanos, Berazategui
+      HP.ORIGIN = { lat: -34.780854, lng: -58.189821 }; // Calle 150 3543, Villa España, Berazategui
       HP.normDelivery = function (dv, oldFee) {
         dv = HP.isObj(dv) ? dv : {};
         const num = (v, def) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? def : Math.max(0, Number(v)));
@@ -1446,7 +1446,7 @@
           msg.push("Envío: " + (state.ship.kind === "retiro" ? "retiro gratis" : state.ship.label));
           msg.push(state.allPriced ? "*Total: " + HP.fmt(state.total) + "*" : "Total: a confirmar", "");
           msg.push("👤 " + customer.name);
-          if (d.mode === "retiro") msg.push("🏠 Retiro en Plátanos");
+          if (d.mode === "retiro") msg.push("🏠 Retiro en Villa España");
           else {
             msg.push("📍 " + (f.address.value.trim() || "Sin dirección escrita") + (indic ? " (" + indic + ")" : ""));
             if (c.lat !== undefined) msg.push("https://www.google.com/maps?q=" + c.lat.toFixed(6) + "," + c.lng.toFixed(6));
@@ -1569,11 +1569,11 @@
           '<div class="x-dlv__modes" role="group" aria-label="Forma de entrega">' +
           '<button type="button" data-dmode="envio" aria-pressed="true">🛵 Envío a domicilio</button>' +
           '<button type="button" data-dmode="retiro" aria-pressed="false">🏠 Retiro gratis</button></div>' +
-          '<p class="x-dlv__msg is-ok" id="dlv-retiro" hidden>Retirás gratis en Plátanos (Berazategui). Te pasamos la dirección por WhatsApp al confirmar.</p>' +
+          '<p class="x-dlv__msg is-ok" id="dlv-retiro" hidden>Retirás gratis en Villa España (Berazategui). Te pasamos la dirección por WhatsApp al confirmar.</p>' +
           '<div class="x-dlv__where" id="dlv-where">' +
           '<div class="x-field"><label for="f-address">Dirección de entrega</label><input id="f-address" name="address" autocomplete="street-address" placeholder="Calle, número y barrio" /><p class="x-dlv__fine">Revisá que la altura sea la de tu casa; si no, corregila en el campo de dirección.</p></div>' +
           '<button type="button" class="x-dlv__btn" id="dlv-geo"' + (HP.geoOK ? "" : " hidden") + '>📱 Usar mi ubicación</button>' +
-          '<div class="x-field"><label for="dlv-q">🔎 Buscar calle o barrio</label><input id="dlv-q" name="dlvq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ej.: Calle 150 y 33, Plátanos" /></div>' +
+          '<div class="x-field"><label for="dlv-q">🔎 Buscar calle o barrio</label><input id="dlv-q" name="dlvq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ej.: Calle 150 y 33, Villa España" /></div>' +
           '<ul class="x-dlv__results" id="dlv-results" aria-label="Resultados de la búsqueda"></ul>' +
           '<div id="dlv-mapslot"></div>' +
           '<p class="x-dlv__hint">Mové el mapa para ajustar el pin</p>' +
@@ -1901,7 +1901,7 @@
       HP.hShort = (s) => { const p = String(s).split(":"); return String(Number(p[0])) + (p[1] && p[1] !== "00" ? ":" + p[1] : ""); };
       HP.hoursHtml = function () {
         return '<div class="x-hrs" id="x-hrs"><p><span id="hrs-text"></span></p>' +
-          "<p>🏠 Retiro gratis en Plátanos</p></div>";
+          "<p>🏠 Retiro gratis en Villa España</p></div>";
       };
       HP.paintHours = function () {
         const txt = HP.$("hrs-text");
