@@ -1001,7 +1001,7 @@
           const kitsSec = HP.site.sections.find((x) => x.type === "kits" && x.enabled !== false);
           return (
             '<section class="section"' + HP.sid(s) + HP.nav(s) + ">" + HP.head(s) +
-            (HP.track ? HP.trackHtml() : HP.lastPay ? '<div class="x-track" id="x-paybox"><h3>¡Listo! Pedido enviado</h3><p>Pagá y mandá el comprobante por WhatsApp. Te avisamos por ahí.</p></div>' : "") +
+            (HP.track ? HP.trackHtml() : HP.lastPay ? '<div class="x-track" id="x-paybox"><h3>¡Listo! Pedido enviado</h3><p>Te confirmamos por WhatsApp con los datos de pago.</p></div>' : "") +
             HP.hoursHtml() +
             '<form class="x-order" id="order-form" novalidate>' +
             '<div class="x-panel" aria-live="polite"><h3>Kits</h3>' +
@@ -1056,7 +1056,7 @@
       HP.trackHtml = function () {
         const t = HP.track;
         return '<div class="x-track" id="x-track"><h3>¡Listo! Tu pedido es el #' + HP.esc(t.id) + "</h3>" +
-          "<p>Pagá y mandá el comprobante por WhatsApp. Te avisamos por ahí.</p>" +
+          "<p>Te confirmamos por WhatsApp con los datos de pago.</p>" +
           '<button type="button" class="x-cta" id="x-follow" data-id="' + HP.esc(t.id) + '" data-p4="' + HP.esc(t.phone4 || "") + '">Seguí tu pedido</button></div>';
       };
       HP.paintTrack = function () {
@@ -1453,14 +1453,6 @@
           }
           if (customer.notes) msg.push("📝 " + customer.notes);
           if (closed) msg.push("⏰ Pedido fuera de horario");
-          if (pay.alias || pay.link) {
-            msg.push("", "💳 Pagá por Mercado Pago" + (pay.alias ? " al alias *" + pay.alias + "*" : "") + (pay.link && !pay.alias ? ": " + pay.link : ""));
-            msg.push("📸 Cuando pagues, mandame el comprobante por acá para confirmar el pedido.");
-          }
-          if (orderId) {
-            const base = /vercel\.app$/.test(location.hostname) ? location.origin + "/" : "https://hay-previa.vercel.app/";
-            msg.push("", "🔎 Seguí tu pedido: " + base + "#seguir-" + orderId + "-" + customer.phone.replace(/\D/g, "").slice(-4));
-          }
           return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg.join("\n"));
         };
 
@@ -2250,7 +2242,7 @@
                 (o.address ? " · " + esc(String(o.address).replace(/\s*\|\s*Ubicación:\s*https:\/\/www\.google\.com\/maps\?q=[-0-9.,]+/, "")) : "") + "</p>" +
                 (A.mapUrl(o.address) || A.payLink(o) ? '<div class="x-adm-row">' +
                   (A.mapUrl(o.address) ? '<a class="x-maplink" href="' + esc(A.mapUrl(o.address)) + '" target="_blank" rel="noopener">📍 Ver en mapa</a>' : "") +
-                  (A.payLink(o) ? '<a class="x-maplink" href="' + esc(A.payLink(o)) + '" target="_blank" rel="noopener">💳 Enviar datos de pago</a>' : "") + "</div>" : "") +
+                  (A.payLink(o) ? '<a class="x-maplink" href="' + esc(A.payLink(o)) + '" target="_blank" rel="noopener">✅ Confirmar y enviar pago</a>' : "") + "</div>" : "") +
                 '<ul class="x-adm-steps">' + items.map((it) => "<li>" + esc(it.qty) + "x " + esc(it.name || it.kit_id) +
                   (Array.isArray(it.snacks) && it.snacks.length ? " (" + esc(it.snacks.join(", ")) + ")" : "") + "</li>").join("") + "</ul>" +
                 '<div class="x-field"><label for="' + sid + '">Estado</label><select id="' + sid + '" data-order="' + esc(o.id) + '">' +
@@ -2432,15 +2424,17 @@
       // wa.me con los datos de Mercado Pago listos para mandar.
       A.payLink = function (o) {
         const tel = A.waPhone(o.customer_phone), p = HP.pcfg();
-        if (!tel || (!p.alias && !p.cvu && !p.link)) return "";
+        if (!tel) return "";
         const n = String(o.customer_name || "").trim().split(/\s+/)[0] || "";
-        const brand = HP.site.brand.name || "HAY PREVIA!!";
         const total = o.total !== null && o.total !== undefined ? HP.fmt(o.total) : "a confirmar";
-        const via = [p.alias ? "Alias: " + p.alias : "", p.cvu ? "CVU: " + p.cvu : "", p.holder ? "Titular: " + p.holder : ""].filter(Boolean).join(" / ");
-        const msg = "¡Hola" + (n ? " " + n : "") + "! Gracias por tu pedido #" + o.id + " en " + brand + " 🍹 Total: " + total + "." +
-          (via ? " Podés transferir a " + via + (p.link ? ", o desde este link: " + p.link : "") + "." : p.link ? " Podés pagar desde este link: " + p.link + "." : "") +
-          " Mandanos el comprobante por acá y lo preparamos 🙌";
-        return "https://wa.me/" + tel + "?text=" + encodeURIComponent(msg);
+        const p4 = String(o.customer_phone || "").replace(/\D/g, "").slice(-4);
+        const msg = ["¡Hola" + (n ? " " + n : "") + "! Tu pedido #" + o.id + " está confirmado 🍹", "Total: *" + total + "*", ""];
+        if (p.alias) msg.push("💳 Pagá por Mercado Pago al alias *" + p.alias + "*");
+        else if (p.link) msg.push("💳 Pagá por Mercado Pago: " + p.link);
+        msg.push("📸 Mandame el comprobante por acá y lo preparamos.", "");
+        msg.push("🔎 Seguí tu pedido: https://hay-previa.vercel.app/#seguir-" + o.id + (p4.length === 4 ? "-" + p4 : ""));
+        msg.push("Igual te vamos avisando por WhatsApp 🙌");
+        return "https://wa.me/" + tel + "?text=" + encodeURIComponent(msg.join("\n"));
       };
       A.drawAlarm = function () {
         let ov = HP.$("x-alarm");
