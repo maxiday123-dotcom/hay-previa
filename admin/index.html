@@ -463,7 +463,7 @@
       };
       HP.DEFAULT = HP.clone(SITE);
       /* ---------- Envío por distancia: configuración ---------- */
-      HP.ORIGIN = { lat: -34.780854, lng: -58.189821 }; // Calle 150 3543, Plátanos, Berazategui
+      HP.ORIGIN = { lat: -34.780854, lng: -58.189821 }; // Calle 150 3543, Villa España, Berazategui
       HP.normDelivery = function (dv, oldFee) {
         dv = HP.isObj(dv) ? dv : {};
         const num = (v, def) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? def : Math.max(0, Number(v)));
