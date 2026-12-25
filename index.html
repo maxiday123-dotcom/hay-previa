@@ -755,7 +755,9 @@
           const m = String(s || "").match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
           return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : def;
         };
-        return { open: t(h.open, "20:00"), close: t(h.close, "02:00"), block: h.block === true };
+        const dd = Array.isArray(h.days) ? h.days : [];
+        const days = [0, 1, 2, 3, 4, 5, 6].map((i) => dd[i] !== false);
+        return { open: t(h.open, "20:00"), close: t(h.close, "02:00"), block: h.block === true, days: days };
       };
       HP.hcfg = () => HP.normHours(HP.site && HP.site.hours);
       /* ---------- Mercado Pago ---------- */
@@ -1420,7 +1422,7 @@
         if (!f.name.value.trim()) { err.textContent = "Completá tu nombre y apellido."; f.name.setAttribute("aria-invalid", "true"); f.name.focus(); return; }
         if (!f.phone.value.trim()) { err.textContent = "Completá tu WhatsApp."; f.phone.setAttribute("aria-invalid", "true"); f.phone.focus(); return; }
         const hrs = HP.hcfg(), closed = !HP.isOpen();
-        if (closed && hrs.block) { err.textContent = "Estamos cerrados. Tomamos pedidos de " + HP.hShort(hrs.open) + " a " + HP.hShort(hrs.close) + " hs."; return; }
+        if (closed && (hrs.block || !HP.nextOpen())) { err.textContent = (HP.todayOff() ? "Hoy no abrimos." : "Estamos cerrados.") + (HP.nextOpen() ? " Tomamos pedidos " + HP.nextText() + "." : ""); return; }
         if (HP.dlv.mode === "envio" && !HP.dlv.conf) {
           err.textContent = "Confirmá tu ubicación en el mapa para calcular el envío (o elegí 🏠 Retiro gratis).";
           const cb = HP.$("dlv-confirm");
@@ -1893,10 +1895,47 @@
         return (((n.getUTCHours() * 60 + n.getUTCMinutes() - 180) % 1440) + 1440) % 1440;
       };
       HP.toMin = (s) => { const p = String(s).split(":"); return Number(p[0]) * 60 + Number(p[1]); };
+      HP.DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      HP.arDay = function () {
+        try {
+          const w = new Intl.DateTimeFormat("en-US", { timeZone: "America/Buenos_Aires", weekday: "short" }).format(new Date());
+          const i = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(w);
+          if (i >= 0) return i;
+        } catch (e) { /* sigue abajo */ }
+        return new Date().getDay();
+      };
+      // El turno que cruza la medianoche pertenece al día en que abre.
       HP.isOpen = function () {
-        const h = HP.hcfg(), o = HP.toMin(h.open), c = HP.toMin(h.close), m = HP.arMinutes();
-        if (o === c) return true;
-        return o < c ? m >= o && m < c : m >= o || m < c;
+        const h = HP.hcfg(), o = HP.toMin(h.open), c = HP.toMin(h.close), m = HP.arMinutes(), d = HP.arDay();
+        if (!h.days.some(Boolean)) return false;
+        if (o === c) return h.days[d];
+        if (o < c) return h.days[d] && m >= o && m < c;
+        if (m >= o) return h.days[d];
+        return m < c && h.days[(d + 6) % 7];
+      };
+      // Próxima apertura: { day: índice, today: bool, tomorrow: bool } o null si no abre nunca.
+      HP.nextOpen = function () {
+        const h = HP.hcfg(), o = HP.toMin(h.open), m = HP.arMinutes(), d = HP.arDay();
+        for (let k = 0; k < 8; k++) {
+          const i = (d + k) % 7;
+          if (!h.days[i]) continue;
+          if (k === 0 && m >= o) continue;
+          return { day: i, today: k === 0, tomorrow: k === 1 };
+        }
+        return null;
+      };
+      HP.todayOff = () => !HP.hcfg().days[HP.arDay()];
+      HP.daysText = function () {
+        const ds = HP.hcfg().days, order = [1, 2, 3, 4, 5, 6, 0], ab = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+        if (ds.every(Boolean)) return "todos los días";
+        const on = order.filter((i) => ds[i]);
+        if (!on.length) return "";
+        return on.map((i) => ab[i]).join(", ").replace(/, ([^,]*)$/, " y $1");
+      };
+      HP.nextText = function () {
+        const n = HP.nextOpen(), h = HP.hcfg();
+        if (!n) return "";
+        return (n.today ? "hoy" : n.tomorrow ? "mañana" : "el " + HP.DIAS[n.day]) + " a las " + HP.hShort(h.open) + " hs";
       };
       HP.hShort = (s) => { const p = String(s).split(":"); return String(Number(p[0])) + (p[1] && p[1] !== "00" ? ":" + p[1] : ""); };
       HP.hoursHtml = function () {
@@ -1907,18 +1946,22 @@
         const txt = HP.$("hrs-text");
         const h = HP.hcfg(), open = HP.isOpen(), st = HP.$("hrs-state"), warn = HP.$("hrs-warn");
         const hhmm = (s) => { const p = String(s).split(":"); return String(Number(p[0])).padStart(2, "0") + ":" + String(Number(p[1] || 0)).padStart(2, "0"); };
+        const off = HP.todayOff() && !open, nxt = HP.nextText(), dtx = HP.daysText();
         if (st) {
-          st.textContent = open ? "🟢 Abierto ahora · hasta las " + hhmm(h.close) : "🔴 Cerrado · abrimos a las " + hhmm(h.open);
+          st.textContent = open ? "🟢 Abierto ahora · hasta las " + hhmm(h.close)
+            : off ? "🚫 Hoy " + HP.DIAS[HP.arDay()] + " no abrimos" + (nxt ? " · volvemos " + nxt : "")
+            : nxt ? "🔴 Cerrado · abrimos " + nxt : "🔴 Cerrado";
           st.className = "x-topbar" + (open ? "" : " is-closed");
           st.style.background = open ? "" : HP.redBar();
         }
         if (!txt) return;
-        txt.textContent = "🕗 Atendemos todos los días de " + HP.hShort(h.open) + " a " + HP.hShort(h.close) + " hs";
+        txt.textContent = dtx ? "🕗 Atendemos " + dtx + " de " + HP.hShort(h.open) + " a " + HP.hShort(h.close) + " hs" : "🕗 Por ahora no estamos tomando pedidos";
         if (warn) {
           warn.hidden = open;
-          warn.textContent = h.block
-            ? "Estamos cerrados. Tomamos pedidos de " + HP.hShort(h.open) + " a " + HP.hShort(h.close) + " hs."
-            : "Estamos cerrados. Tu pedido queda agendado y lo preparamos desde las " + HP.hShort(h.open) + " hs.";
+          const head = off ? "Hoy " + HP.DIAS[HP.arDay()] + " no abrimos." : "Estamos cerrados.";
+          warn.textContent = !nxt ? head
+            : h.block ? head + " Tomamos pedidos " + nxt + "."
+            : head + " Tu pedido queda agendado y lo preparamos " + nxt + ".";
         }
       };
       // Rojo de marca (del admin), oscurecido lo justo para que el texto blanco tenga 4.5:1.
@@ -2130,6 +2173,8 @@
             A.f("Distancia máxima (km)", "delivery.max_km", { type: "km", ph: "4", hint: "Más lejos: fuera de zona (Uber/DiDi a cargo del cliente, o retiro)." }) + "</div>" +
             '<div class="x-adm-card"><h3>Horario de atención</h3><p class="x-adm-note">Hora de Argentina. Si el cierre es antes que la apertura, cruza la medianoche.</p>' +
             '<div class="x-adm-row">' + A.f("Hora de apertura", "hours.open", { type: "time" }) + A.f("Hora de cierre", "hours.close", { type: "time" }) + "</div>" +
+            '<p class="x-adm-note">Días que abrís (el turno de la noche cuenta para el día en que abre):</p>' +
+            '<div class="x-adm-row" style="flex-wrap:wrap;gap:4px 14px">' + [1, 2, 3, 4, 5, 6, 0].map((i) => A.chk(["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][i], "hours.days." + i)).join("") + "</div>" +
             A.chk("Bloquear pedidos fuera de horario", "hours.block") +
             '<p class="x-adm-note">Desactivado: fuera de horario se puede pedir igual y el pedido llega marcado «PEDIDO FUERA DE HORARIO».</p></div>' +
             '<div class="x-adm-card"><h3>Mercado Pago</h3>' +
