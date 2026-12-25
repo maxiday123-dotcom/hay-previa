@@ -487,7 +487,9 @@
           const m = String(s || "").match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
           return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : def;
         };
-        return { open: t(h.open, "20:00"), close: t(h.close, "02:00"), block: h.block === true };
+        const dd = Array.isArray(h.days) ? h.days : [];
+        const days = [0, 1, 2, 3, 4, 5, 6].map((i) => dd[i] !== false);
+        return { open: t(h.open, "20:00"), close: t(h.close, "02:00"), block: h.block === true, days: days };
       };
       HP.hcfg = () => HP.normHours(HP.site && HP.site.hours);
       /* ---------- Mercado Pago ---------- */
@@ -772,6 +774,8 @@
             A.f("Distancia máxima (km)", "delivery.max_km", { type: "km", ph: "4", hint: "Más lejos: fuera de zona (Uber/DiDi a cargo del cliente, o retiro)." }) + "</div>" +
             '<div class="x-adm-card"><h3>Horario de atención</h3><p class="x-adm-note">Hora de Argentina. Si el cierre es antes que la apertura, cruza la medianoche.</p>' +
             '<div class="x-adm-row">' + A.f("Hora de apertura", "hours.open", { type: "time" }) + A.f("Hora de cierre", "hours.close", { type: "time" }) + "</div>" +
+            '<p class="x-adm-note">Días que abrís (el turno de la noche cuenta para el día en que abre):</p>' +
+            '<div class="x-adm-row" style="flex-wrap:wrap;gap:4px 14px">' + [1, 2, 3, 4, 5, 6, 0].map((i) => A.chk(["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][i], "hours.days." + i)).join("") + "</div>" +
             A.chk("Bloquear pedidos fuera de horario", "hours.block") +
             '<p class="x-adm-note">Desactivado: fuera de horario se puede pedir igual y el pedido llega marcado «PEDIDO FUERA DE HORARIO».</p></div>' +
             '<div class="x-adm-card"><h3>Mercado Pago</h3>' +
