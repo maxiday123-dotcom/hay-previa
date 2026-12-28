@@ -437,6 +437,7 @@
       .x-pay__row b { font: var(--type-body-strong); color: var(--text-primary); word-break: break-all; user-select: all; }
       .x-pay .x-cta { justify-self: stretch; }
       .x-pay p { margin: 0; }
+      .x-must-wa { margin: 0; padding: 12px 14px; border-radius: var(--r-s); border: 2px solid var(--x-red-text); background: rgba(227,38,46,.08); color: var(--text-primary); font: var(--type-small); }
 
       /* Floating shortcut to the order on phones. */
       .x-float { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 30; transform: translateX(-50%); box-shadow: var(--hark-shadow); }
@@ -951,6 +952,7 @@
             '<div class="x-field"><label for="f-notes">Observaciones</label><textarea id="f-notes" name="notes"></textarea></div>' +
             '<p class="x-error" id="order-error" role="alert"></p>' +
             '<p class="x-hrs-warn" id="hrs-warn" role="status" hidden></p>' +
+            '<p class="x-must-wa">⚠️ Tu pedido se confirma recién cuando nos mandás el WhatsApp con la captura del pago.</p>' +
             '<button type="button" class="x-cta" id="wa-btn">' + e(b.waLabel || "Pedí por WhatsApp") + "</button>" +
             (b.ageNote ? '<p class="fineprint">' + e(b.ageNote) + "</p>" : "") +
             "</div></form>" +
@@ -1386,6 +1388,7 @@
           }
           if (customer.notes) msg.push("📝 " + customer.notes);
           if (closed) msg.push("⏰ Pedido fuera de horario");
+          msg.push("", "📸 Te mando la captura del pago:");
           return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg.join("\n"));
         };
 
@@ -1397,6 +1400,7 @@
         if (win) { try { win.opener = null; } catch (e) { /* nada */ } }
         const go = (orderId) => {
           const url = buildUrl(orderId);
+          HP.lastWa = url;
           if (win && !win.closed) win.location.href = url; else window.location.href = url;
         };
         const btn = HP.$("wa-btn");
@@ -1922,7 +1926,8 @@
           (p.cvu ? row("CVU", p.cvu, "pay-cvu") : "") +
           (p.holder ? '<p class="x-empty">Titular: ' + e(p.holder) + "</p>" : "") +
           (p.link ? '<a class="x-cta" href="' + e(p.link) + '" target="_blank" rel="noopener">Abrir Mercado Pago</a>' : "") +
-          "<p>Mandanos el comprobante por WhatsApp 🙌</p></div>";
+          '<p class="x-must-wa"><b>⚠️ Tu pedido todavía NO está confirmado.</b> Mandanos el WhatsApp con el pedido y la captura del pago; ahí te lo confirmamos. Si no nos llega, no lo preparamos.</p>' +
+          (HP.lastWa ? '<a class="x-cta" href="' + e(HP.lastWa) + '" target="_blank" rel="noopener">Mandar WhatsApp con la captura</a>' : "") + "</div>";
       };
       HP.scrollPay = function () {
         const b = HP.$("x-pay");
